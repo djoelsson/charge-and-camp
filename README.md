@@ -29,7 +29,7 @@ localStorage there, so saved trips become session-only.
   count of hidden places is shown — "unknown" is never treated as "no".
 - **Printable itinerary + GPX** for offline use in dead zones.
 - Free tier: 3 saved trips. Pro: unlimited, one-time price (checkout via
-  Polar — store setup in progress).
+  Polar).
 
 ## Data & attribution
 
@@ -40,6 +40,6 @@ localStorage there, so saved trips become session-only.
 
 ## Status
 
-v0.7 prototype. Checkout is wired client-side (Polar checkout URL pending).
+v0.8 prototype. Checkout is wired client-side via Polar.
 Live at https://djoelsson.github.io/charge-and-camp/ (GitHub Pages).
 See commit history for the build log.
