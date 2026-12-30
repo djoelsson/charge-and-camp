@@ -1,0 +1,10 @@
+# OS junk
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+
+# scratch / local
+*.log
+/tmp/

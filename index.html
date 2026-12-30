@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Charge &amp; Camp — find campsites &amp; the charging near them (prototype)</title>
+<meta name="description" content="Plan a drive or browse by place — see every campsite with the EV charging stations near each one. Community-mapped, one-time price, no subscription.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root{
+    --bg:#f7f6f2; --panel:#ffffff; --ink:#1c2420; --muted:#5d6b63;
+    --accent:#1f6f54; --accent-soft:#e7f0ec; --warn:#9a5b13; --warn-soft:#fbf3e6;
+    --border:#e4e2da; --route:#1f6f54; --camp:#7a5c2e; --danger:#a33a3a;
+    --radius:10px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background:var(--bg); color:var(--ink); font-size:15px; line-height:1.45;
+    display:flex; flex-direction:column;
+  }
+  header{
+    display:flex; align-items:baseline; gap:12px; padding:12px 20px;
+    background:var(--panel); border-bottom:1px solid var(--border);
+  }
+  header h1{font-size:17px; font-weight:700; letter-spacing:-0.01em;}
+  header h1 span{color:var(--accent);}
+  header .tag{font-size:12px; color:var(--muted);}
+  header .proto{margin-left:auto; font-size:11px; color:var(--warn); background:var(--warn-soft);
+    border:1px solid #ead9bd; padding:2px 8px; border-radius:99px;}
+  main{flex:1; display:flex; min-height:0;}
+  #panel{
+    width:390px; min-width:340px; background:var(--panel); border-right:1px solid var(--border);
+    overflow-y:auto; padding:18px 20px 28px; display:flex; flex-direction:column; gap:16px;
+  }
+  #map{flex:1; min-height:0;}
+  label{display:block; font-size:12px; font-weight:600; color:var(--muted);
+    text-transform:uppercase; letter-spacing:0.04em; margin-bottom:5px;}
+  input[type=text], select{
+    width:100%; padding:9px 11px; border:1px solid var(--border); border-radius:var(--radius);
+    font-size:14px; background:#fff; color:var(--ink);
+  }
+  input[type=text]:focus, select:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);}
+  .row{display:flex; gap:10px;}
+  .row > div{flex:1;}
+  .hint{font-size:12px; color:var(--muted); margin-top:4px;}
+  button{
+    font:inherit; cursor:pointer; border-radius:var(--radius); border:1px solid var(--border);
+    background:#fff; color:var(--ink); padding:9px 14px; font-weight:600;
+  }
+  button:hover{border-color:var(--accent); color:var(--accent);}
+  button:focus-visible{outline:2px solid var(--accent); outline-offset:1px;}
+  button.primary{
+    background:var(--accent); border-color:var(--accent); color:#fff; width:100%;
+    padding:11px 14px; font-size:15px;
+  }
+  button.primary:hover{filter:brightness(1.08); color:#fff;}
+  button.primary:disabled{opacity:.55; cursor:default; filter:none;}
+  button.small{padding:5px 10px; font-size:12.5px; font-weight:600;}
+
+  /* mode tabs (v0.6) */
+  .mode-tabs{display:flex; gap:6px; border:1px solid var(--border); border-radius:var(--radius); padding:4px; background:#fff;}
+  .mode-tab{flex:1; border:none; background:none; padding:8px 10px; font-size:13px; border-radius:7px; color:var(--muted);}
+  .mode-tab:hover{color:var(--accent); border-color:transparent;}
+  .mode-tab.active{background:var(--accent); color:#fff;}
+  .mode-tab.active:hover{filter:brightness(1.08); color:#fff;}
+  .input-stack{display:flex; flex-direction:column; gap:16px;}
+  #status{font-size:13px; color:var(--muted); min-height:18px;}
+  #status.err{color:var(--danger);}
+  .spinner{display:inline-block; width:12px; height:12px; border:2px solid var(--border);
+    border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite;
+    vertical-align:-2px; margin-right:6px;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion: reduce){ .spinner{animation-duration:2s;} }
+
+  .summary{border:1px solid var(--border); border-radius:var(--radius); overflow:hidden;}
+  .summary .head{background:var(--accent-soft); padding:10px 14px; font-weight:700; font-size:14px;
+    display:flex; justify-content:space-between; align-items:baseline;}
+  .summary .head .num{font-variant-numeric:tabular-nums;}
+  .legs{padding:6px 0;}
+  .leg{display:flex; gap:10px; padding:8px 14px; border-bottom:1px solid var(--border); font-size:13.5px;}
+  .leg:last-child{border-bottom:none;}
+  .leg .icon{width:22px; text-align:center; flex-shrink:0;}
+  .leg .body{flex:1;}
+  .leg .name{font-weight:600;}
+  .leg .meta{color:var(--muted); font-size:12.5px; font-variant-numeric:tabular-nums;}
+  .leg .soc{font-variant-numeric:tabular-nums; font-weight:700; font-size:12.5px;}
+  .soc.low{color:var(--warn);}
+  .actions{display:flex; gap:8px; flex-wrap:wrap;}
+  .actions button{flex:1; min-width:100px;}
+
+  .trips{border:1px solid var(--border); border-radius:var(--radius);}
+  .trips .head{padding:9px 14px; font-size:12px; font-weight:700; text-transform:uppercase;
+    letter-spacing:.04em; color:var(--muted); border-bottom:1px solid var(--border);
+    display:flex; justify-content:space-between;}
+  .trip-item{display:flex; align-items:center; gap:8px; padding:8px 14px; border-bottom:1px solid var(--border); font-size:13px;}
+  .trip-item:last-child{border-bottom:none;}
+  .trip-item .tname{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .trip-item button{padding:3px 8px; font-size:11.5px;}
+  .gate{padding:10px 14px; font-size:12.5px; color:var(--muted); border-top:1px solid var(--border);}
+  .gate a{color:var(--accent); font-weight:600; cursor:pointer; text-decoration:none;}
+
+  .footnote{font-size:11.5px; color:var(--muted); border-top:1px solid var(--border); padding-top:12px;}
+  .footnote p{margin-bottom:6px;}
+
+  /* leaflet tweaks */
+  .leaflet-container{font:inherit;}
+  .mk{display:flex; align-items:center; justify-content:center; width:26px; height:26px;
+    border-radius:50% 50% 50% 4px; transform:rotate(-45deg); border:2px solid #fff;
+    box-shadow:0 1px 4px rgba(0,0,0,.35); font-size:13px;}
+  .mk span{transform:rotate(45deg);}
+  .mk.charge{background:var(--accent);}
+  .mk.camp{background:var(--camp);}
+  .mk.start{background:#2b6cb0;}
+  .mk.end{background:#a33a3a;}
+  .pop b{display:block; margin-bottom:2px;}
+  .pop .sub{color:var(--muted); font-size:12px;}
+
+  /* modal */
+  .modal-bg{position:fixed; inset:0; background:rgba(20,26,23,.45); display:none;
+    align-items:center; justify-content:center; z-index:2000;}
+  .modal-bg.open{display:flex;}
+  .modal{background:#fff; border-radius:14px; max-width:420px; width:calc(100% - 40px);
+    padding:26px 28px; box-shadow:0 12px 40px rgba(0,0,0,.25);}
+  .modal h2{font-size:18px; margin-bottom:8px;}
+  .modal p{font-size:13.5px; color:var(--muted); margin-bottom:12px;}
+  .modal ul{font-size:13.5px; margin:0 0 16px 18px;}
+  .modal li{margin-bottom:4px;}
+  .price{font-size:26px; font-weight:800; color:var(--ink); margin-bottom:2px;}
+  .price small{font-size:13px; font-weight:500; color:var(--muted);}
+
+  /* campsite focus card (v0.3) */
+  #camp-focus{display:none; border:1px solid var(--border); border-radius:var(--radius);
+    background:#fff; padding:14px 16px;}
+  #camp-focus.open{display:block;}
+  .cf-head{display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+  .cf-title{font-weight:700; font-size:15px;}
+  .cf-meta{font-size:12.5px; color:var(--muted); margin-top:2px;}
+  .cf-web{display:inline-block; margin-top:8px; font-size:13.5px; font-weight:600; color:var(--accent);}
+  .cf-web.none{font-size:12.5px; font-weight:400; color:var(--muted);}
+  .cf-close{border:none; background:none; font-size:15px; color:var(--muted); padding:2px 6px;}
+  .radius-row{display:flex; align-items:center; gap:10px; margin:12px 0 4px;}
+  .radius-row input[type=range]{flex:1; accent-color:var(--accent);}
+  .radius-row .rv{font-size:12.5px; color:var(--muted); min-width:44px; text-align:right;}
+  .cf-count{font-size:12.5px; color:var(--muted); margin:8px 0 4px;}
+  .cf-err{color:var(--warn);}
+  .charger-row{padding:8px; border-top:1px solid var(--border); cursor:pointer; border-radius:6px;}
+  .charger-row:hover{background:var(--accent-soft);}
+  .charger-row.sel{background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent);}
+  .charger-row .cn{font-weight:600; font-size:13.5px;}
+  .charger-row .cm{color:var(--muted); font-size:12.5px; margin-top:2px;}
+
+  /* filters (v0.5) */
+  .filters{border:1px solid var(--border); border-radius:var(--radius); background:#fff; padding:12px 14px;}
+  .filters .fhead{font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.04em;
+    color:var(--muted); display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px;}
+  .filters .fhead .fnote{font-size:11px; font-weight:400; text-transform:none; letter-spacing:0;}
+  .fgroup{margin-bottom:10px;}
+  .fgroup:last-of-type{margin-bottom:6px;}
+  .fg-title{font-size:13px; font-weight:700; color:var(--ink); margin:4px 0 5px;}
+  .filters select{margin-bottom:3px;}
+  .f-status{font-size:12.5px; color:var(--ink); border-top:1px solid var(--border); padding-top:8px; margin-top:6px;}
+  .f-status b{font-variant-numeric:tabular-nums;}
+  .f-status a{color:var(--accent); font-weight:600; cursor:pointer; text-decoration:none;}
+  .camp-list{margin-top:8px; display:flex; flex-direction:column; gap:4px; max-height:260px; overflow-y:auto;}
+  .camp-row{border:1px solid var(--border); border-radius:8px; padding:7px 9px; cursor:pointer; background:#fff;}
+  .camp-row:hover{border-color:var(--accent);}
+  .camp-row .cn{font-size:13px; font-weight:600;}
+  .camp-row .cm{font-size:11.5px; color:var(--muted); margin-top:2px;}
+  .camp-row.sel{border-color:var(--accent); background:rgba(31,111,84,.06);}
+
+  /* print doc */
+  #print-doc{display:none;}
+  @media print{
+    header, #panel, #map, .modal-bg{display:none !important;}
+    #print-doc{display:block !important; font-size:12pt;}
+    #print-doc h1{font-size:18pt; margin-bottom:4pt;}
+    #print-doc .meta{color:#444; margin-bottom:12pt; font-size:10.5pt;}
+    #print-doc table{width:100%; border-collapse:collapse; font-size:10.5pt;}
+    #print-doc th{background:#eee; }
+    #print-doc th, #print-doc td{border:1px solid #999; padding:5px 8px; text-align:left; vertical-align:top;}
+    #print-doc .foot{margin-top:14pt; font-size:9pt; color:#555;}
+  }
+  @media (max-width: 760px){
+    main{flex-direction:column;}
+    #panel{width:100%; min-width:0; max-height:46vh; border-right:none; border-bottom:1px solid var(--border);}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Charge <span>&amp;</span> Camp</h1>
+  <div class="tag">Find campsites &middot; every charger nearby</div>
+  <div class="proto">PROTOTYPE v0.7</div>
+</header>
+<main>
+  <div id="panel">
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="mode-plan">🧭 Plan a trip</button>
+      <button class="mode-tab" id="mode-browse">📍 Browse by place</button>
+    </div>
+    <div id="plan-inputs" class="input-stack">
+      <div>
+        <label for="origin">From</label>
+        <input type="text" id="origin" placeholder="e.g. Gaithersburg, MD" autocomplete="off">
+      </div>
+      <div>
+        <label for="dest">To</label>
+        <input type="text" id="dest" placeholder="e.g. Deep Creek Lake, MD" autocomplete="off">
+      </div>
+      <div class="hint">Click any ⛺ campsite on the map for its website and every charger nearby — with a distance slider.</div>
+      <button class="primary" id="plan-btn">Plan trip</button>
+      <button class="small" id="example-btn" style="align-self:flex-start;">Load example: Gaithersburg → Deep Creek Lake</button>
+    </div>
+    <div id="browse-inputs" class="input-stack" style="display:none;">
+      <div>
+        <label for="browse-place">Place</label>
+        <input type="text" id="browse-place" placeholder="e.g. Deep Creek Lake, MD" autocomplete="off">
+      </div>
+      <div class="radius-row">
+        <label for="browse-radius" style="margin:0;">Radius</label>
+        <input type="range" id="browse-radius" min="5" max="50" step="5" value="20">
+        <span class="rv" id="browse-radius-val">20 mi</span>
+      </div>
+      <div class="hint">No route needed — find every campsite around a place, with the charging infrastructure near each one.</div>
+      <button class="primary" id="browse-btn">Find campsites</button>
+    </div>
+    <div class="camp-list" id="camp-list" style="display:none;"></div>
+    <div class="filters" id="filters-box">
+      <div class="fhead"><span>Filters</span><span class="fnote">narrows what's shown</span></div>
+      <div class="fgroup">
+        <div class="fg-title">⛺ Campsites</div>
+        <label for="f-camp-type">Camping type</label>
+        <select id="f-camp-type">
+          <option value="all">Any</option>
+          <option value="tents">Tents OK</option>
+          <option value="rvs">RVs OK</option>
+        </select>
+        <label for="f-camp-hookup">Hookups</label>
+        <select id="f-camp-hookup">
+          <option value="all">Any</option>
+          <option value="electric">Electric hookups</option>
+          <option value="dump">Sewer dump</option>
+          <option value="water">Drinking water</option>
+        </select>
+        <label for="f-camp-cost">Cost</label>
+        <select id="f-camp-cost">
+          <option value="all">Any</option>
+          <option value="free">Free</option>
+          <option value="paid">Paid</option>
+        </select>
+        <label for="f-camp-res">Reservation</label>
+        <select id="f-camp-res">
+          <option value="all">Any</option>
+          <option value="nowalkup">No reservation needed</option>
+          <option value="required">Reservation required</option>
+        </select>
+      </div>
+      <div class="fgroup">
+        <div class="fg-title">⚡ Chargers nearby</div>
+        <label for="f-ch-network">Network</label>
+        <select id="f-ch-network">
+          <option value="all">Any network</option>
+          <option value="chargepoint">ChargePoint</option>
+          <option value="evgo">EVgo</option>
+          <option value="tesla">Tesla</option>
+          <option value="electrify america">Electrify America</option>
+          <option value="flo">FLO</option>
+          <option value="other">Other / unlisted</option>
+        </select>
+        <label for="f-ch-speed">Speed</label>
+        <select id="f-ch-speed">
+          <option value="all">Any</option>
+          <option value="fast">DC fast</option>
+          <option value="l2">Level 2</option>
+        </select>
+        <label for="f-ch-connector">Connector</label>
+        <select id="f-ch-connector">
+          <option value="all">Any connector</option>
+          <option value="ccs">CCS</option>
+          <option value="nacs">Tesla (NACS)</option>
+          <option value="j1772">J1772</option>
+          <option value="chademo">CHAdeMO</option>
+        </select>
+      </div>
+      <div class="f-status" id="filter-status"><span style="color:var(--muted)">No filters applied.</span></div>
+      <button class="small" id="filter-reset" style="display:none; align-self:flex-start;">Reset filters</button>
+    </div>
+    <div id="status"></div>
+    <div id="camp-focus"></div>
+    <div id="results"></div>
+    <div class="trips" id="trips-box" style="display:none;">
+      <div class="head"><span>Saved trips</span><span id="trip-count"></span></div>
+      <div id="trip-list"></div>
+      <div class="gate" id="trip-gate"></div>
+    </div>
+    <div class="footnote">
+      <p><b>Data:</b> routes © OpenStreetMap contributors (OSRM). Chargers &amp; campsites from OpenStreetMap via Overpass — community-mapped, so rural coverage is thinner than dealer-grade databases.</p>
+      <p>Prototype v0.7 · built 2026-12-29 · pay-once model · checkout via Polar (store setup in progress).</p>
+    </div>
+  </div>
+  <div id="map"></div>
+</main>
+
+<div class="modal-bg" id="pro-modal">
+  <div class="modal">
+    <h2>Charge &amp; Camp Pro</h2>
+    <div class="price">$29 <small>once. yours forever.</small></div>
+    <p>Free covers 3 saved trips. Pro adds:</p>
+    <ul>
+      <li>Unlimited saved trips</li>
+      <li>GPX + printable itinerary packs</li>
+      <li>Offline trip bundles for dead zones</li>
+      <li>AFDC (dealer-grade) charger data layer — when it lands</li>
+    </ul>
+    <div id="pro-buy">
+      <p style="font-size:12.5px;" id="pro-buy-note"></p>
+      <button class="primary" id="pro-buy-btn">Get Pro — $29 once</button>
+    </div>
+    <div id="pro-unlock-form">
+      <label for="pro-key">Already bought? Enter your license key</label>
+      <div style="display:flex; gap:8px; margin-top:6px;">
+        <input type="text" id="pro-key" placeholder="license key from your Polar receipt email" autocomplete="off" style="flex:1; margin:0;">
+        <button class="small" id="pro-unlock-btn">Unlock</button>
+      </div>
+      <p style="font-size:11.5px; color:var(--muted); min-height:14px; margin:6px 0 0;" id="pro-unlock-msg"></p>
+    </div>
+    <div id="pro-unlocked" style="display:none;">
+      <p>✓ <b>Pro unlocked on this device.</b> Unlimited saved trips, GPX &amp; print packs.</p>
+      <p style="font-size:12px; color:var(--muted); word-break:break-all;" id="pro-key-line"></p>
+      <button class="small" id="pro-remove-btn">Remove Pro from this device</button>
+    </div>
+    <div class="actions">
+      <button class="small" onclick="document.getElementById('pro-modal').classList.remove('open')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="print-doc"></div>
+
+<script>
+"use strict";
+const MILES = 1609.344;
+
+// ---------- store config (v0.7) ----------
+// Checkout runs on Polar (merchant of record — they handle sales tax/VAT for us).
+// When the store is live, paste the product's checkout URL here and it goes live.
+const CONFIG = { checkoutUrl: "" };
+const $ = id => document.getElementById(id);
+
+// ---------- map ----------
+const map = L.map('map').setView([39.3, -77.6], 7);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 18,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
+let layerGroup = L.layerGroup().addTo(map);
+let campLayer = L.layerGroup().addTo(map);      // campsite markers (filterable)
+let chargerLayer = L.layerGroup().addTo(map);   // charger markers (filterable)
+let currentTrip = null;   // last planned trip data
+let lastPlan = null;      // inputs of last plan
+let filteredCamps = [], filteredChargers = [], cfLast = null;   // filter view state
+
+// ---------- helpers ----------
+const mi2m = mi => mi * MILES;
+const fmtMi = m => (m / MILES).toFixed(0);
+function setStatus(html, isErr){ const s=$('status'); s.innerHTML=html; s.className = isErr?'err':''; }
+function degBuf(lat){ return 0.15 / Math.max(0.2, Math.cos(lat*Math.PI/180)); } // ~0.15mi buffer in degrees
+
+async function fetchJSON(url, opts){
+  const r = await fetch(url, opts);
+  if(!r.ok) throw new Error('HTTP '+r.status+' from '+new URL(url).host);
+  return r.json();
+}
+
+async function geocode(q){
+  const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=3&q=' + encodeURIComponent(q);
+  const res = await fetchJSON(url);
+  if(!res.length) throw new Error('Couldn\'t find “'+q+'” — try adding a state or country.');
+  return { lat:+res[0].lat, lon:+res[0].lon, name:res[0].display_name.split(',').slice(0,3).join(',').trim() };
+}
+
+async function routeBetween(a, b){
+  const url = `https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson`;
+  const res = await fetchJSON(url);
+  if(res.code !== 'Ok' || !res.routes || !res.routes.length)
+    throw new Error('No drivable route found between those points.');
+  const r = res.routes[0];
+  return { coords: r.geometry.coordinates.map(c=>[c[1],c[0]]), // [lat,lng]
+           meters: r.distance, seconds: r.duration };
+}
+
+// distance (miles) from point P to polyline (array of [lat,lng])
+function distToLine(p, line){
+  let best = Infinity;
+  const k = Math.cos(p[0]*Math.PI/180);
+  for(let i=0;i<line.length-1;i++){
+    const a=line[i], b=line[i+1];
+    const ax=(a[1]-p[1])*k, ay=a[0]-p[0], bx=(b[1]-p[1])*k, by=b[0]-p[0];
+    const L2=ax*ax+ay*ay; if(L2===0) continue;
+    let t=((bx-ax)*ax+(by-ay)*ay)/L2; t=Math.max(0,Math.min(1,t));
+    const dx=ax+t*(bx-ax), dy=ay+t*(by-ay);
+    const d=Math.sqrt(dx*dx+dy*dy)*69.0; // deg->miles approx
+    if(d<best) best=d;
+  }
+  return best;
+}
+
+// ---------- Overpass: chargers + camps along route ----------
+const OVERPASS_MIRRORS = ['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://ovp.dresel.systems/api-na/interpreter'];
+const mirrorCooldown = {};  // mirror -> epoch ms when it may be retried
+
+async function overpassQuery(body){
+  let lastErr;
+  for(const mirror of OVERPASS_MIRRORS){
+    if((mirrorCooldown[mirror]||0) > Date.now()){ lastErr = new Error('mirror cooling down'); continue; }
+    try{
+      const r = await fetch(mirror, {method:'POST', body:'data='+encodeURIComponent(body)});
+      if(!r.ok) throw new Error('HTTP '+r.status+' from '+new URL(mirror).host);
+      const ct = r.headers.get('content-type')||'';
+      if(!ct.includes('json')){
+        // OSM3S error pages (e.g. "server too busy") come back as HTTP 200 + XML
+        mirrorCooldown[mirror] = Date.now() + 20000;
+        throw new Error('non-JSON response from '+new URL(mirror).host+' (instance busy)');
+      }
+      return await r.json();
+    }catch(e){
+      if(!mirrorCooldown[mirror] || mirrorCooldown[mirror] < Date.now())
+        mirrorCooldown[mirror] = Date.now() + 10000;  // back off any failing mirror for 10s
+      lastErr=e;
+    }
+  }
+  throw lastErr || new Error('Overpass unreachable');
+}
+
+async function scanAlongRoute(coords, progress){
+  // chunk route into ~45-mile segments, bbox each, query chargers + camps
+  const CHUNK_MI = 45, BUF_DEG = 0.18;
+  const chunks = [];
+  let total=0; const k=Math.cos(coords[0][0]*Math.PI/180);
+  const segLens=[];
+  for(let i=0;i<coords.length-1;i++){
+    const dx=(coords[i+1][1]-coords[i][1])*k, dy=coords[i+1][0]-coords[i][0];
+    const d=Math.sqrt(dx*dx+dy*dy)*69; segLens.push(d); total+=d;
+  }
+  let acc=0, start=0;
+  for(let i=0;i<segLens.length;i++){
+    acc+=segLens[i];
+    if(acc >= CHUNK_MI || i===segLens.length-1){
+      const piece = coords.slice(start, i+2);
+      let s=Infinity,w=Infinity,n=-Infinity,e=-Infinity;
+      for(const p of piece){ s=Math.min(s,p[0]); n=Math.max(n,p[0]); w=Math.min(w,p[1]); e=Math.max(e,p[1]); }
+      chunks.push([s-BUF_DEG, w-BUF_DEG* Math.max(0.3,Math.cos(s*Math.PI/180)), n+BUF_DEG, e+BUF_DEG*Math.max(0.3,Math.cos(s*Math.PI/180))]);
+      start=i+1; acc=0;
+    }
+  }
+  const seen=new Set(); const chargers=[], camps=[];
+  let failures=0;
+  for(let ci=0; ci<chunks.length; ci++){
+    if(progress) progress(ci+1, chunks.length);
+    const [s,w,n,e]=chunks[ci];
+    const body=`[out:json][timeout:90];(
+      node["amenity"="charging_station"](${s},${w},${n},${e});
+      way["amenity"="charging_station"](${s},${w},${n},${e});
+      node["tourism"="camp_site"](${s},${w},${n},${e});
+      way["tourism"="camp_site"](${s},${w},${n},${e});
+      node["tourism"="camp_pitch"](${s},${w},${n},${e});
+    );out center;`;
+    let res;
+    try{ res = await overpassQuery(body); }
+    catch(err){ console.warn('chunk failed', err); failures++; continue; }
+    if((!res.elements || res.elements.length===0)){
+      // overloaded instances can return empty sets — retry once before accepting
+      await new Promise(r=>setTimeout(r, 2000));
+      try{ const res2 = await overpassQuery(body); if(res2.elements && res2.elements.length) res = res2; }
+      catch(err){ console.warn('chunk retry failed', err); }
+    }
+    for(const el of res.elements||[]){
+      const key=el.type+'/'+el.id;
+      if(seen.has(key)) continue; seen.add(key);
+      const lat=(el.lat ?? el.center?.lat), lon=(el.lon ?? el.center?.lon);
+      if(lat==null) continue;
+      const tags=el.tags||{};
+      if(el.type.startsWith('node') && tags.amenity==='charging_station' || tags.tourism?.includes('camp')){
+        // dedupe handled above
+      }
+      const rec={id:key, lat, lon, tags};
+      if(tags.amenity==='charging_station') chargers.push(rec);
+      else camps.push(rec);
+    }
+    await new Promise(r=>setTimeout(r, 1500)); // be nice to Overpass
+  }
+  if(failures === chunks.length && chunks.length > 0)
+    throw new Error('Charger/campsite data is unreachable right now (public Overpass instances are rate-limited or busy). Your route still works — try the data scan again in a few minutes.');
+  return {chargers, camps: groupCampgrounds(camps), chunkCount: chunks.length, failures};
+}
+
+// ---------- campsite grouping (v0.3.1): one marker per campground ----------
+// Parks often map each camping spot as its own camp_pitch (or a camp_site per
+// spot). We absorb pitches into the nearest campground and merge sibling sites
+// that share one website within ~2.5 mi (same park facility) into one marker.
+function campWebsiteTag(t){ return (t.website||t['contact:website']||t.url||'').trim(); }
+
+function groupCampgrounds(camps){
+  const sites=[], pitches=[];
+  for(const c of camps){ (c.tags.tourism==='camp_pitch'?pitches:sites).push(c); }
+
+  // 1. absorb each pitch into the nearest site within ~1 mi
+  const orphan=[];
+  for(const p of pitches){
+    let best=null, bd=Infinity;
+    for(const s of sites){
+      const dLat=(p.lat-s.lat)*69, dLon=(p.lon-s.lon)*69*Math.cos(p.lat*Math.PI/180);
+      const d=Math.sqrt(dLat*dLat+dLon*dLon);
+      if(d<bd){ bd=d; best=s; }
+    }
+    if(best && bd<=1.0) best.pitchCount=(best.pitchCount||0)+1;
+    else orphan.push(p);
+  }
+
+  // 2. cluster orphan pitches (~350 m apart = same campground)
+  const clusters=[];
+  for(const p of orphan){
+    let cl=null;
+    for(const c of clusters){
+      const dLat=(p.lat-c.lat)*69, dLon=(p.lon-c.lon)*69*Math.cos(p.lat*Math.PI/180);
+      if(Math.sqrt(dLat*dLat+dLon*dLon)<=0.22){ cl=c; break; }
+    }
+    const nm=(p.tags.name||'').trim(), w=campWebsiteTag(p.tags);
+    if(cl){
+      cl.pitchCount++;
+      cl.lat=(cl.lat*(cl.pitchCount-1)+p.lat)/cl.pitchCount;
+      cl.lon=(cl.lon*(cl.pitchCount-1)+p.lon)/cl.pitchCount;
+      if(nm && !/^\d+$/.test(nm)) cl.names.add(nm);
+      if(w) cl.webs.add(w);
+    } else {
+      const names=new Set(), webs=new Set();
+      if(nm && !/^\d+$/.test(nm)) names.add(nm);
+      if(w) webs.add(w);
+      clusters.push({id:'pitchcluster/'+p.id, lat:p.lat, lon:p.lon, pitchCount:1, names, webs});
+    }
+  }
+  const clusterSites=clusters.map(cl=>({
+    id:cl.id, lat:cl.lat, lon:cl.lon,
+    tags:{ name: cl.names.size===1?[...cl.names][0]:'Campground ('+cl.pitchCount+' campsites)',
+           website: cl.webs.size===1?[...cl.webs][0]:'', tourism:'camp_site' },
+    pitchCount: cl.pitchCount, isPitchCluster:true
+  }));
+
+  // 3. merge sites sharing one website within ~2.5 mi (same park facility)
+  const all=[...sites, ...clusterSites];
+  const byWeb=new Map(), noWeb=[];
+  for(const s of all){
+    const w=(s.website||campWebsiteTag(s.tags)).toLowerCase().replace(/\/+$/,'');
+    if(!w){ noWeb.push(s); continue; }
+    if(!byWeb.has(w)) byWeb.set(w,[]);
+    byWeb.get(w).push(s);
+  }
+  const out=[...noWeb];
+  for(const list of byWeb.values()){
+    if(list.length===1){ out.push(list[0]); continue; }
+    const groups=[];
+    for(const s of list){
+      let g=null;
+      for(const gg of groups){
+        if(gg.some(m=>{
+          const dLat=(m.lat-s.lat)*69, dLon=(m.lon-s.lon)*69*Math.cos(s.lat*Math.PI/180);
+          return Math.sqrt(dLat*dLat+dLon*dLon)<=2.5;
+        })){ g=gg; break; }
+      }
+      if(g) g.push(s); else groups.push([s]);
+    }
+    for(const g of groups) out.push(g.length===1?g[0]:mergeCampGroup(g));
+  }
+  return out;
+}
+
+function mergeCampGroup(members){
+  const FAC=/state park|national park|campground|recreation area|forest|koa|resort|area camping|park\b|camp\b/i;
+  const named=[...new Set(members.map(m=>m.tags.name||'').filter(Boolean))];
+  let name='';
+  for(const n of named){ if(FAC.test(n) && n.length>name.length) name=n; }
+  if(!name) name=(members.find(m=>m.tags.operator)||{tags:{}}).tags.operator||'';
+  if(!name) name='Campground ('+members.length+' sites)';
+  const web=members.map(m=>m.website||campWebsiteTag(m.tags)).filter(Boolean)[0]||'';
+  const rep=members.slice().sort((a,b)=>(b.pitchCount||0)-(a.pitchCount||0))[0];
+  return {
+    id:'group/'+members.map(m=>m.id).join('|'),
+    lat:rep.lat, lon:rep.lon,
+    tags:{ name, website:web, operator:(members.find(m=>m.tags.operator)||{tags:{}}).tags.operator||'' },
+    pitchCount: members.reduce((a,m)=>a+(m.pitchCount||0),0),
+    memberNames: named,
+    isMerged: true
+  };
+}
+
+// ---------- chargers near campsites (second pass) ----------
+async function scanChargersNearCamps(camps){
+  const R = 10000;            // ~6.2 mi around each camp
+  const BATCH = 25, out = [];
+  const seen = new Set();
+  for(let i=0;i<camps.length;i+=BATCH){
+    const batch = camps.slice(i, i+BATCH);
+    const sels = batch.map(c =>
+      `node["amenity"="charging_station"](around:${R},${c.lat},${c.lon});\n`+
+      `way["amenity"="charging_station"](around:${R},${c.lat},${c.lon});`).join('\n');
+    let res;
+    try{ res = await overpassQuery(`[out:json][timeout:90];(\n${sels}\n);out center;`); }
+    catch(e){ console.warn('camp-charger batch failed', e); continue; }
+    for(const el of res.elements||[]){
+      const key = el.type+'/'+el.id;
+      if(seen.has(key)) continue; seen.add(key);
+      const lat = (el.lat ?? el.center?.lat), lon = (el.lon ?? el.center?.lon);
+      if(lat==null) continue;
+      const rec = {id:key, lat, lon, tags:el.tags||{}, nearCamp:null, distToCamp:Infinity};
+      const kw = +(rec.tags.max_power||0)/1000 || 0;
+      rec.kw = kw;
+      rec.fast = kw>=50 || /combo|chademo/i.test(JSON.stringify(rec.tags));
+      for(const c of batch){
+        const dLat=(c.lat-lat)*69, dLon=(c.lon-lon)*69*Math.cos(lat*Math.PI/180);
+        const d=Math.sqrt(dLat*dLat+dLon*dLon);
+        if(d<rec.distToCamp){ rec.distToCamp=d; rec.nearCamp=c; }
+      }
+      out.push(rec);
+    }
+    await new Promise(r=>setTimeout(r,600));
+  }
+  return out;
+}
+
+// ---------- rendering ----------
+function chargeIcon(){ return L.divIcon({className:'', html:'<div class="mk charge"><span>⚡</span></div>', iconSize:[26,26], iconAnchor:[13,24]}); }
+function campIcon(){ return L.divIcon({className:'', html:'<div class="mk camp"><span>⛺</span></div>', iconSize:[26,26], iconAnchor:[13,24]}); }
+function startIcon(){ return L.divIcon({className:'', html:'<div class="mk start"><span>●</span></div>', iconSize:[26,26], iconAnchor:[13,24]}); }
+function endIcon(){ return L.divIcon({className:'', html:'<div class="mk end"><span>■</span></div>', iconSize:[26,26], iconAnchor:[13,24]}); }
+
+function renderTrip(trip){
+  closeCampFocus();
+  layerGroup.clearLayers();
+  campChargerMarkers.clear();
+  L.polyline(trip.route.coords, {color:getComputedStyle(document.documentElement).getPropertyValue('--route').trim()||'#1f6f54', weight:4.5, opacity:.85}).addTo(layerGroup);
+  L.marker(trip.route.coords[0], {icon:startIcon()}).addTo(layerGroup)
+    .bindPopup('<div class="pop"><b>Start</b><span class="sub">'+trip.origin.name+'</span></div>');
+  L.marker(trip.route.coords[trip.route.coords.length-1], {icon:endIcon()}).addTo(layerGroup)
+    .bindPopup('<div class="pop"><b>Destination</b><span class="sub">'+trip.dest.name+'</span></div>');
+
+  drawFilteredMarkers(trip);
+
+  const bounds = L.latLngBounds(trip.route.coords);
+  map.fitBounds(bounds, {padding:[40,40]});
+}
+
+function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function distLabel(trip){ return trip && trip.mode==='browse' ? 'mi from '+trip.place.name.split(',')[0] : 'mi from route'; }
+
+function renderSummary(trip){
+  if(trip.mode==='browse'){ renderBrowseSummary(trip); return; }
+  const hrs = Math.floor(trip.route.seconds/3600), min = Math.round((trip.route.seconds%3600)/60);
+  const shown = filteredCamps;
+  const campsHtml = trip.campsNearCount
+    ? `<div class="leg"><div class="icon">⛺</div><div class="body">
+        <div class="name">${shown.length} campsite${shown.length>1?'s':''} near your route${anyFilterActive()?` <span style="font-weight:400;color:var(--muted)">(of ${trip.campsNearCount})</span>`:''}</div>
+        <div class="meta">${shown.filter(c=>c.chargeNear).length}+ with charging nearby — click a ⛺ marker or a list row for its website + chargers</div>
+      </div></div>`
+    : '';
+
+  $('results').innerHTML = `
+    <div class="summary">
+      <div class="head"><span>${escapeHtml(trip.origin.name.split(',')[0])} → ${escapeHtml(trip.dest.name.split(',')[0])}</span>
+        <span class="num">${fmtMi(trip.route.meters)} mi · ${hrs}h ${min}m</span></div>
+      <div class="legs">${campsHtml}</div>
+    </div>
+    <div class="actions" style="margin-top:12px;">
+      <button class="small" id="save-btn">💾 Save trip</button>
+      <button class="small" id="gpx-btn">⬇ GPX</button>
+      <button class="small" id="print-btn">🖨 Print</button>
+    </div>`;
+
+  $('save-btn').onclick = saveTrip;
+  $('gpx-btn').onclick = () => downloadGPX(trip);
+  $('print-btn').onclick = () => { buildPrintDoc(trip); window.print(); };
+}
+
+// ---------- filters (v0.5) ----------
+// Narrow the planned campsites and the chargers near them. Every select starts
+// at "any"; a non-default value hides the places that don't match. Coverage is
+// community-mapped, so a filter can only act on tags that actually exist — the
+// status line always reports what got hidden.
+const filters = {campType:'all', campHookup:'all', campCost:'all', campRes:'all',
+                 chNetwork:'all', chSpeed:'all', chConnector:'all'};
+const CH_NETWORKS = ['chargepoint','evgo','tesla','electrify america','flo'];
+const CH_CONNECTOR_TAG = {ccs:'socket:type1_combo', nacs:'socket:nacs', j1772:'socket:type1', chademo:'socket:chademo'};
+const CAMP_HOOKUP_TAG = {electric:'power_supply', dump:'sanitary_dump_station', water:'drinking_water'};
+const FILTER_SELECT_IDS = ['f-camp-type','f-camp-hookup','f-camp-cost','f-camp-res','f-ch-network','f-ch-speed','f-ch-connector'];
+
+function anyFilterActive(){ return Object.values(filters).some(v=>v!=='all'); }
+
+function chargerNetworkString(ch){
+  const t = ch.tags||{};
+  return ((t.brand||'')+' '+(t.operator||'')+' '+(t.network||'')).toLowerCase();
+}
+
+function passesChargerFilters(ch){
+  const t = ch.tags||{};
+  if(filters.chNetwork!=='all'){
+    const ns = chargerNetworkString(ch);
+    if(filters.chNetwork==='other'){
+      if(!ns.trim() || CH_NETWORKS.some(n=>ns.includes(n))) return false;
+    } else if(!ns.includes(filters.chNetwork)) return false;
+  }
+  if(filters.chSpeed==='fast' && !ch.fast) return false;
+  if(filters.chSpeed==='l2' && ch.fast) return false;
+  if(filters.chConnector!=='all'){
+    const v = t[CH_CONNECTOR_TAG[filters.chConnector]];
+    if(!v || v==='no' || v==='0') return false;
+  }
+  return true;
+}
+
+function passesCampFilters(c){
+  const t = c.tags||{};
+  // Only hide sites explicitly tagged as NOT allowing that type; untagged sites stay
+  // (community coverage is partial — 'unknown' must not read as 'no').
+  if(filters.campType==='tents' && t.tents==='no') return false;
+  if(filters.campType==='rvs' && t.caravans==='no') return false;
+  if(filters.campHookup!=='all' && t[CAMP_HOOKUP_TAG[filters.campHookup]]!=='yes') return false;
+  if(filters.campCost==='free' && t.fee!=='no') return false;
+  if(filters.campCost==='paid' && t.fee!=='yes') return false;
+  if(filters.campRes==='nowalkup' && t.reservation==='required') return false;
+  if(filters.campRes==='required' && t.reservation!=='required') return false;
+  return true;
+}
+
+// Redraw only the camp + charger markers (route, start/end and an open campsite
+// card stay put), then report what the filters hid.
+function drawFilteredMarkers(trip){
+  filteredCamps = trip.campsNear.filter(passesCampFilters);
+  filteredChargers = (trip.campChargers||[]).filter(passesChargerFilters);
+  campLayer.clearLayers();
+  chargerLayer.clearLayers();
+  campChargerMarkers.clear();
+  filteredChargers.slice(0,400).forEach(ch=>{
+    const m = L.marker([ch.lat,ch.lon], {icon:chargeIcon()}).addTo(chargerLayer)
+      .bindPopup(chargerPopupHtml(ch));
+    campChargerMarkers.set(ch.id, m);
+  });
+  filteredCamps.forEach(c=>{
+    const web = campWebsite(c);
+    const m = L.marker([c.lat,c.lon], {icon:campIcon()}).addTo(campLayer);
+    m.bindTooltip(escapeHtml(c.tags.name||'Campsite')+(c.chargeNear?' ⚡':'')+' — click for chargers & website', {direction:'top', offset:[0,-12]});
+    m.bindPopup('<div class="pop"><b>'+escapeHtml(c.tags.name||'Campsite')+'</b>'+
+      '<span class="sub">'+c.distToRoute.toFixed(1)+' '+distLabel(trip)+(c.chargeNear?' · ⚡ charging nearby':'')+'</span>'+
+      (c.isMerged&&c.memberNames&&c.memberNames.length?'<span class="sub">One booking site for '+c.memberNames.length+' mapped areas: '+escapeHtml(c.memberNames.slice(0,4).join(', '))+(c.memberNames.length>4?' +'+(c.memberNames.length-4)+' more':'')+'</span>':'')+
+      (c.pitchCount?'<span class="sub">'+c.pitchCount+' individual camping spot'+(c.pitchCount===1?'':'s')+' mapped here</span>':'')+
+      '<div style="margin-top:6px; font-size:12.5px;">'+
+      (web?'<a href="'+escapeHtml(web)+'" target="_blank" rel="noopener">🌐 Visit website ↗</a>'
+          :'<span style="color:var(--muted)">No website in OpenStreetMap yet</span>')+
+      '</div></div>');
+    m.on('click', ()=>showCampChargers(c));
+  });
+  updateFilterStatus(trip);
+}
+
+function updateFilterStatus(trip){
+  const el = $('filter-status'), resetBtn = $('filter-reset');
+  if(!el) return;
+  const totalCamps = trip.campsNearCount || trip.campsNear.length;
+  const totalChargers = (trip.campChargers||[]).length;
+  const active = anyFilterActive();
+  if(resetBtn) resetBtn.style.display = active ? 'inline-block' : 'none';
+  el.innerHTML = active
+    ? `Showing <b>${filteredCamps.length}</b> of ${totalCamps} campsites · <b>${filteredChargers.length}</b> of ${totalChargers} chargers · <a onclick="resetFilters()">clear filters</a>`
+    : `<span style="color:var(--muted)">No filters applied.</span>`;
+}
+
+function campRowHtml(c, i){
+  const web = campWebsite(c);
+  const tags = c.tags||{};
+  const bits = [];
+  if(tags.tents==='yes') bits.push('tents');
+  if(tags.caravans==='yes') bits.push('RVs');
+  if(tags.power_supply==='yes') bits.push('⚡ hookups');
+  if(tags.sanitary_dump_station==='yes') bits.push('dump');
+  if(tags.drinking_water==='yes') bits.push('water');
+  if(tags.fee==='no') bits.push('free');
+  else if(tags.fee==='yes') bits.push('paid');
+  if(tags.reservation==='required') bits.push('resv required');
+  const gmaps='https://www.google.com/maps/search/?api=1&query='+c.lat+','+c.lon;
+  return `<div class="camp-row" data-ci="${i}" onclick="focusCampFromList(${i})">
+    <div class="cn">${escapeHtml(tags.name||'Campsite')}${c.chargeNear?' ⚡':''}</div>
+    <div class="cm">${c.distToRoute.toFixed(1)} ${distLabel(currentTrip)}${bits.length?' · '+escapeHtml(bits.join(' · ')):''}${web?' · <a href="'+escapeHtml(web)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">site ↗</a>':''} · <a href="${gmaps}" target="_blank" rel="noopener" onclick="event.stopPropagation()">navigate ↗</a></div>
+  </div>`;
+}
+
+function renderCampsNear(trip){
+  const box = $('camp-list');
+  if(!box) return;
+  if(!trip){ box.style.display='none'; box.innerHTML=''; return; }
+  box.style.display='flex';
+  const shown = filteredCamps;
+  const head = `<div class="f-status" style="border-top:none; padding-top:0;">
+    <b>${shown.length}</b> of ${trip.campsNear.length} campsite${trip.campsNear.length===1?'':'s'}${anyFilterActive()?' match your filters':''} — click to open${anyFilterActive()&&shown.length<trip.campsNear.length?` · <a onclick="resetFilters()">clear</a>`:''}
+  </div>`;
+  box.innerHTML = head + (shown.length
+    ? shown.map((c,i)=>campRowHtml(c,i)).join('')
+    : `<em style="font-size:12.5px; color:var(--muted);">No campsites match — loosen a filter or <a onclick="resetFilters()" style="color:var(--accent); cursor:pointer;">clear filters</a>.</em>`);
+}
+
+function focusCampFromList(i){
+  const c = filteredCamps[i];
+  if(!c) return;
+  document.querySelectorAll('.camp-row.sel').forEach(el=>el.classList.remove('sel'));
+  const row = document.querySelector('.camp-row[data-ci="'+i+'"]');
+  if(row){ row.classList.add('sel'); row.scrollIntoView({block:'nearest'}); }
+  showCampChargers(c);
+  map.setView([c.lat, c.lon], Math.max(map.getZoom(), 11), {animate:true});
+}
+
+function readFiltersFromSelects(){
+  const map = {'f-camp-type':'campType','f-camp-hookup':'campHookup','f-camp-cost':'campCost','f-camp-res':'campRes',
+               'f-ch-network':'chNetwork','f-ch-speed':'chSpeed','f-ch-connector':'chConnector'};
+  for(const [id, key] of Object.entries(map)){
+    const el = $(id);
+    if(el) filters[key] = el.value || 'all';
+  }
+}
+
+function onFiltersChanged(){
+  readFiltersFromSelects();
+  if(!currentTrip) return;
+  drawFilteredMarkers(currentTrip);
+  renderCampsNear(currentTrip);
+  renderSummary(currentTrip);
+  if(campFocusCamp && cfLast){
+    const listEl = $('cf-list');
+    if(listEl) renderChargerRows(listEl, [...cfLast.chargers], cfLast.err, cfLast.radius);
+  }
+}
+
+function resetFilters(){
+  FILTER_SELECT_IDS.forEach(id=>{ const el=$(id); if(el) el.value='all'; });
+  Object.keys(filters).forEach(k=>filters[k]='all');
+  onFiltersChanged();
+}
+
+// ---------- campsite focus: website + chargers nearby (v0.3) ----------
+const campChargerCache = new Map();   // "campId@radiusMi" -> {loading, error, list}
+let campFocusCamp = null;
+let campRadiusTimer = null;
+let cfRadiusCircle = null, cfCampRing = null;
+
+function campWebsite(c){ return c.tags.website || c.tags['contact:website'] || c.tags.url || ''; }
+
+function milesBetween(a, b){
+  const dLat=(a[0]-b[0])*69.0;
+  const dLon=(a[1]-b[1])*69.0*Math.cos(a[0]*Math.PI/180);
+  return Math.sqrt(dLat*dLat+dLon*dLon);
+}
+
+async function fetchChargersAround(camp, radiusMi){
+  const key = camp.id+'@'+radiusMi;
+  const hit = campChargerCache.get(key);
+  if(hit && (hit.list || hit.loading)) return hit;   // done or in flight; errors re-fetch
+  const entry = {loading:true, error:null, list:null};
+  campChargerCache.set(key, entry);
+  try{
+    const R = Math.round(radiusMi*MILES);
+    const body = `[out:json][timeout:60];(\n`+
+      `node["amenity"="charging_station"](around:${R},${camp.lat},${camp.lon});\n`+
+      `way["amenity"="charging_station"](around:${R},${camp.lat},${camp.lon});\n`+
+      `);out center;`;
+    const res = await overpassQuery(body);
+    const seen = new Set(); const list = [];
+    for(const el of res.elements||[]){
+      const k = el.type+'/'+el.id;
+      if(seen.has(k)) continue; seen.add(k);
+      const lat = (el.lat ?? el.center?.lat), lon = (el.lon ?? el.center?.lon);
+      if(lat==null) continue;
+      const tags = el.tags||{};
+      const kw = +(tags.max_power||0)/1000 || 0;
+      const fast = kw>=50 || /combo|chademo/i.test(JSON.stringify(tags));
+      list.push({id:k, lat, lon, tags, kw, fast, dist:milesBetween([lat,lon],[camp.lat,camp.lon])});
+    }
+    list.sort((a,b)=>a.dist-b.dist);
+    entry.list = list;
+  }catch(e){
+    entry.error = e.message || 'scan failed';
+  }
+  entry.loading = false;
+  return entry;
+}
+
+async function addDrivingDists(camp, list){
+  // Upgrade straight-line figures to real driving distances (OSRM table service).
+  // Anything OSRM can't route — or if the service is unreachable — keeps its
+  // straight-line figure, which the list then labels honestly.
+  const CHUNK = 90;
+  for(let i=0; i<list.length; i+=CHUNK){
+    const part = list.slice(i, i+CHUNK);
+    const coords = camp.lon+','+camp.lat+';'+part.map(ch=>ch.lon+','+ch.lat).join(';');
+    try{
+      const res = await fetchJSON('https://router.project-osrm.org/table/v1/driving/'+coords+'?sources=0&annotations=distance');
+      const row = res && res.code==='Ok' && res.distances && res.distances[0];
+      if(row) row.forEach((m, j)=>{
+        if(j===0 || m==null) return;
+        const ch = part[j-1];
+        if(ch && !ch.byRoad){ ch.straightDist = ch.dist; ch.dist = m/MILES; ch.byRoad = true; }
+      });
+    }catch(e){ /* keep straight-line figures */ }
+  }
+}
+
+function showCampChargers(camp){
+  campFocusCamp = camp;
+  clearCampFocusOverlay();
+  const web = campWebsite(camp);
+  const box = $('camp-focus');
+  box.className = 'open';
+  box.innerHTML = `
+    <div class="cf-head">
+      <div>
+        <div class="cf-title">⛺ ${escapeHtml(camp.tags.name||'Campsite')}</div>
+        <div class="cf-meta">${camp.distToRoute.toFixed(1)} ${distLabel(currentTrip)}${camp.chargeNear?' · ⚡ charging tagged nearby':''}</div>
+        ${web ? `<a class="cf-web" href="${escapeHtml(web)}" target="_blank" rel="noopener">🌐 Visit website ↗</a>`
+              : `<div class="cf-web none">No website in OpenStreetMap yet</div>`}
+      </div>
+      <button class="cf-close" title="Close" onclick="closeCampFocus()">✕</button>
+    </div>
+    <div class="radius-row">
+      <label for="cf-radius" style="margin:0;">Charger radius</label>
+      <input type="range" id="cf-radius" min="2" max="25" step="1" value="10">
+      <span class="rv" id="cf-radius-val">10 mi</span>
+    </div>
+    <div id="cf-list"><em>Scanning chargers…</em></div>`;
+  box.scrollIntoView({behavior:'smooth', block:'nearest'});
+  drawCampFocusOverlay(camp, 10);
+  $('cf-radius').addEventListener('input', onCampRadiusInput);
+  refreshCampChargerList(camp, 10);
+}
+
+function onCampRadiusInput(){
+  const v = +$('cf-radius').value;
+  $('cf-radius-val').textContent = v+' mi';
+  if(cfRadiusCircle) cfRadiusCircle.setRadius(v*MILES);
+  clearTimeout(campRadiusTimer);
+  campRadiusTimer = setTimeout(()=>{ if(campFocusCamp) refreshCampChargerList(campFocusCamp, v); }, 450);
+}
+
+async function refreshCampChargerList(camp, radiusMi){
+  const listEl = $('cf-list');
+  if(!listEl) return;
+  // instant partial: chargers already known from the trip scan
+  const known = ((currentTrip&&currentTrip.campChargers)||[])
+    .map(ch=>({id:ch.id, lat:ch.lat, lon:ch.lon, tags:ch.tags, kw:ch.kw||0, fast:!!ch.fast, dist:milesBetween([ch.lat,ch.lon],[camp.lat,camp.lon])}))
+    .filter(ch=>ch.dist<=radiusMi);
+  renderChargerRows(listEl, known, null, radiusMi);
+  // fresh around-scan (cached per camp+radius)
+  const entry = await fetchChargersAround(camp, radiusMi);
+  if(campFocusCamp !== camp) return;                                // user moved on
+  if(!$('cf-radius') || +$('cf-radius').value !== radiusMi) return; // slider moved on
+  let final;
+  if(entry.list){
+    const merged = new Map();
+    for(const ch of known) merged.set(ch.id, ch);
+    for(const ch of entry.list) if(!merged.has(ch.id)) merged.set(ch.id, ch);
+    final = [...merged.values()];
+  } else {
+    final = known;
+  }
+  cfLast = {chargers: final, radius: radiusMi, err: entry.error||'scan failed'};
+  await addDrivingDists(camp, final);
+  if(campFocusCamp !== camp) return;   // user moved on while OSRM ran
+  renderChargerRows(listEl, final, entry.error||'scan failed', radiusMi);
+}
+
+function renderChargerRows(listEl, chargers, err, radiusMi){
+  const beforeFilters = chargers.length;
+  chargers = chargers.filter(passesChargerFilters);
+  chargers.sort((a,b)=>a.dist-b.dist);
+  cfCurrentChargers = chargers;
+  const n = chargers.length;
+  const hidden = beforeFilters - n;
+  let html = `<div class="cf-count">${n} charger${n===1?'':'s'} within ${radiusMi} mi`+
+    (hidden>0?` <span class="cf-err">(${hidden} hidden by filters)</span>`:'')+
+    (err?` <span class="cf-err">(live scan: ${escapeHtml(err)} — showing what we already had)</span>`:'')+`</div>`;
+  if(!n){
+    html += `<em>${err ? 'Scan failed — '+escapeHtml(err)+'. Try again in a minute.'
+                       : 'No mapped chargers within '+radiusMi+' mi. Drag the slider wider.'}</em>`;
+  } else {
+    chargers.forEach((ch, i)=>{
+      const gmaps = 'https://www.google.com/maps/search/?api=1&query='+ch.lat+','+ch.lon;
+      html += `<div class="charger-row" data-i="${i}" onclick="highlightCharger(${i})">
+        <div class="cn">${escapeHtml(ch.tags.name||ch.tags.operator||'Charging station')}</div>
+        <div class="cm">${ch.byRoad?ch.dist.toFixed(1)+' mi by road':'≈'+ch.dist.toFixed(1)+' mi straight line'} · ${ch.kw?Math.round(ch.kw)+' kW · ':''}${ch.fast?'DC fast':'Level 2'}${ch.tags.network?' · '+escapeHtml(ch.tags.network):''}${ch.tags.website?' · <a href="'+escapeHtml(ch.tags.website)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">website ↗</a>':''} · <a href="${gmaps}" target="_blank" rel="noopener" onclick="event.stopPropagation()">navigate ↗</a></div>
+      </div>`;
+    });
+  }
+  listEl.innerHTML = html;
+}
+
+function closeCampFocus(){
+  campFocusCamp = null;
+  clearChargerHighlight();
+  clearCampFocusOverlay();
+  const box = $('camp-focus');
+  if(box){ box.className=''; box.innerHTML=''; }
+}
+
+// ---------- list row -> map highlight ----------
+const campChargerMarkers = new Map();   // charger id -> map marker
+let cfCurrentChargers = [];
+let hlRing = null, hlTempMarker = null, hlRowEl = null;
+
+function chargerPopupHtml(ch){
+  return '<div class="pop"><b>'+escapeHtml(ch.tags.name||ch.tags.operator||'Charging station')+'</b>'+
+    '<span class="sub">'+(ch.kw?Math.round(ch.kw)+' kW · ':'')+(ch.fast?'DC fast':'Level 2')+
+    (ch.nearCamp?' · ≈'+ch.distToCamp.toFixed(1)+' mi from '+escapeHtml(ch.nearCamp.tags.name||'campsite'):'')+'</span></div>';
+}
+
+function highlightCharger(i){
+  const ch = cfCurrentChargers[i];
+  if(!ch) return;
+  clearChargerHighlight();
+  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#1f6f54';
+  map.setView([ch.lat,ch.lon], Math.max(map.getZoom(),12), {animate:true});
+  hlRing = L.circle([ch.lat,ch.lon], {radius:220, color:accent, weight:3, dashArray:'6 5', fillColor:accent, fillOpacity:.12}).addTo(map);
+  const existing = campChargerMarkers.get(ch.id);
+  if(existing){ existing.openPopup(); }
+  else {
+    hlTempMarker = L.marker([ch.lat,ch.lon], {icon:chargeIcon()}).addTo(layerGroup).bindPopup(chargerPopupHtml(ch));
+    hlTempMarker.openPopup();
+  }
+  hlRowEl = document.querySelector('.charger-row[data-i="'+i+'"]');
+  if(hlRowEl) hlRowEl.classList.add('sel');
+}
+
+function clearChargerHighlight(){
+  if(hlRing){ map.removeLayer(hlRing); hlRing=null; }
+  if(hlTempMarker){ layerGroup.removeLayer(hlTempMarker); hlTempMarker=null; }
+  if(hlRowEl){ hlRowEl.classList.remove('sel'); hlRowEl=null; }
+}
+
+// campground context overlay: dashed radius circle + ring on the camp marker
+function drawCampFocusOverlay(camp, radiusMi){
+  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#1f6f54';
+  cfRadiusCircle = L.circle([camp.lat,camp.lon], {radius: radiusMi*MILES, color:accent, weight:2,
+    dashArray:'8 6', fillColor:accent, fillOpacity:.05}).addTo(map);
+  cfCampRing = L.circle([camp.lat,camp.lon], {radius:260, color:accent, weight:3,
+    fillColor:accent, fillOpacity:.18}).addTo(map);
+}
+
+function clearCampFocusOverlay(){
+  if(cfRadiusCircle){ map.removeLayer(cfRadiusCircle); cfRadiusCircle=null; }
+  if(cfCampRing){ map.removeLayer(cfCampRing); cfCampRing=null; }
+}
+
+// ---------- GPX ----------
+function downloadGPX(trip){
+  const wpt=(lat,lon,name,cmt)=>`  <wpt lat="${lat.toFixed(6)}" lon="${lon.toFixed(6)}"><name>${escapeHtml(name)}</name><cmt>${escapeHtml(cmt||'')}</cmt></wpt>`;
+  let pts=[], trk='', metaName;
+  if(trip.mode==='browse'){
+    const pn=trip.place.name.split(',')[0];
+    metaName='Campsites near '+pn;
+    pts.push(wpt(trip.center[0],trip.center[1],pn,'Browsing center'));
+    trip.campsNear.forEach(c=>pts.push(wpt(c.lat,c.lon,c.tags.name||'Campsite','Campsite near '+pn)));
+  } else {
+    metaName=trip.origin.name+' → '+trip.dest.name;
+    pts.push(wpt(trip.route.coords[0][0], trip.route.coords[0][1], 'Start', trip.origin.name));
+    trip.campsNear.forEach(c=>pts.push(wpt(c.lat,c.lon,c.tags.name||'Campsite','Campsite near route')));
+    pts.push(wpt(trip.route.coords.at(-1)[0], trip.route.coords.at(-1)[1], 'Destination', trip.dest.name));
+    trk=` <trk><name>Trip route</name><trkseg>\n${trip.route.coords.map(p=>`<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`).join('\n')}\n </trkseg></trk>`;
+  }
+  const gpx=`<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="ChargeAndCamp" xmlns="http://www.topografix.com/GPX/1/1">
+ <metadata><name>${escapeHtml(metaName)}</name></metadata>
+${pts.join('\n')}
+${trk}
+</gpx>`;
+  const blob=new Blob([gpx],{type:'application/gpx+xml'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='charge-and-camp-trip.gpx';
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+// ---------- print ----------
+function buildPrintDoc(trip){
+  const campRows=trip.campsNear.map(c=>`<tr><td>⛺</td><td>${escapeHtml(c.tags.name||'Campsite (unnamed)')}${campWebsite(c)?'<br><span style="color:#444">'+escapeHtml(campWebsite(c))+'</span>':''}</td><td>${c.distToRoute.toFixed(1)} ${distLabel(trip)}</td><td>${c.chargeNear?'charging nearby':'no charging flagged'}</td></tr>`).join('');
+  let head;
+  if(trip.mode==='browse'){
+    head=`<h1>Charge &amp; Camp — campsites near ${escapeHtml(trip.place.name)}</h1>
+    <div class="meta">Within ${trip.radiusMi} mi of ${escapeHtml(trip.place.name)}<br>Generated ${new Date().toLocaleDateString()} · community-mapped data — verify before relying on it</div>`;
+  } else {
+    const hrs=Math.floor(trip.route.seconds/3600), min=Math.round((trip.route.seconds%3600)/60);
+    head=`<h1>Charge &amp; Camp — trip plan</h1>
+    <div class="meta">${escapeHtml(trip.origin.name)} → ${escapeHtml(trip.dest.name)} · ${fmtMi(trip.route.meters)} mi · ${hrs}h ${min}m driving<br>Generated ${new Date().toLocaleDateString()} · community-mapped data — verify before relying on it</div>`;
+  }
+  $('print-doc').innerHTML=`
+    ${head}
+    <table><tr><th></th><th>Campsite</th><th>Distance</th><th>Charging</th></tr>${campRows}</table>
+    <div class="foot">Routes &amp; points © OpenStreetMap contributors. Community-mapped data — verify chargers before relying on them. chargeandcamp prototype.</div>`;
+}
+
+// ---------- saved trips (free tier = 3) ----------
+const FREE_LIMIT = 3;
+// file:// pages in some browsers block localStorage — fall back to memory (session-only)
+let MEM_TRIPS = null, STORE_OK = true;
+function storeGet(){ try{ return localStorage.getItem('cc_trips'); }catch(e){ STORE_OK=false; return MEM_TRIPS; } }
+function storeSet(v){ try{ localStorage.setItem('cc_trips', v); }catch(e){ STORE_OK=false; MEM_TRIPS=v; } }
+function getTrips(){ try{ return JSON.parse(storeGet()||'[]'); }catch(e){ return []; } }
+function setTrips(t){ storeSet(JSON.stringify(t)); }
+
+// ---------- Pro unlock (v0.7) ----------
+// License keys are issued by Polar at purchase; the unlock is stored per-device.
+// Client-side only — a determined user could bypass it. That's the honest tradeoff
+// of a zero-infra static app. If Polar's validation API ever becomes callable from
+// the browser (CORS), upgrade this to a remote check.
+function getPro(){ try{ return JSON.parse(localStorage.getItem('cc_pro')||'null'); }catch(e){ return null; } }
+function isPro(){ const p=getPro(); return !!(p && p.key); }
+function setProKey(key){ try{ localStorage.setItem('cc_pro', JSON.stringify({key, unlockedAt:new Date().toISOString().slice(0,10)})); }catch(e){} }
+function clearPro(){ try{ localStorage.removeItem('cc_pro'); }catch(e){} }
+function openProModal(){
+  const pro=isPro();
+  $('pro-buy').style.display = pro?'none':'';
+  $('pro-unlock-form').style.display = pro?'none':'';
+  $('pro-unlocked').style.display = pro?'':'none';
+  if(pro) $('pro-key-line').textContent='Key: '+getPro().key+' · unlocked '+getPro().unlockedAt;
+  else $('pro-buy-note').textContent = CONFIG.checkoutUrl
+    ? 'Checkout runs on Polar — no account, no subscription, no telemetry. Your license key lands in your email seconds after payment.'
+    : 'Checkout isn\'t live yet — the store is still being set up. Check back soon.';
+  $('pro-modal').classList.add('open');
+}
+window.openProModal = openProModal;
+
+function saveTrip(){
+  if(!lastPlan) return;
+  const trips=getTrips();
+  if(trips.length>=FREE_LIMIT && !isPro()){ openProModal(); return; }
+  const rec = lastPlan.mode==='browse'
+    ? {name:'Campsites near '+lastPlan.place.name.split(',')[0], mode:'browse', place:lastPlan.place, radiusMi:lastPlan.radiusMi, saved:new Date().toISOString().slice(0,10)}
+    : {name:(lastPlan.origin.name.split(',')[0])+' → '+(lastPlan.dest.name.split(',')[0]), mode:'plan', origin:lastPlan.origin, dest:lastPlan.dest, saved:new Date().toISOString().slice(0,10)};
+  trips.push(rec);
+  setTrips(trips); renderTrips();
+  const sb=$('save-btn'); if(sb) sb.textContent='✓ Saved';
+}
+
+function renderTrips(){
+  const trips=getTrips();
+  $('trips-box').style.display='block';
+  $('trip-count').textContent=isPro() ? trips.length+' / unlimited (Pro)' : trips.length+' / '+FREE_LIMIT+' free';
+  $('trip-list').innerHTML = trips.map((t,i)=>
+    `<div class="trip-item"><span class="tname">⛺ ${escapeHtml(t.name)}</span>
+     <button class="small" onclick="loadTrip(${i})">Load</button>
+     <button class="small" onclick="delTrip(${i})">✕</button></div>`).join('') || '<div class="trip-item" style="color:var(--muted)">No saved trips yet.</div>';
+  $('trip-gate').innerHTML = (STORE_OK ? '' : '<em>Saves are session-only in this browser mode (file://). </em>') + (isPro()
+    ? `<b>Pro</b> — unlimited trips on this device. <a onclick="openProModal()">manage</a>.`
+    : (trips.length>=FREE_LIMIT
+      ? `Free tier reached. <a onclick="openProModal()">Get Pro — $29 once</a> for unlimited trips.`
+      : `Free: ${FREE_LIMIT-trips.length} save${FREE_LIMIT-trips.length>1?'s':''} left. <a onclick="openProModal()">Pro: unlimited, $29 once</a>.`));
+}
+window.loadTrip = function(i){
+  const t=getTrips()[i]; if(!t) return;
+  if(t.mode==='browse'){
+    setMode('browse');
+    $('browse-place').value=t.place.name;
+    const rad=t.radiusMi||20;
+    $('browse-radius').value=rad; $('browse-radius-val').textContent=rad+' mi';
+    browsePlace();
+    return;
+  }
+  setMode('plan');
+  $('origin').value=t.origin.q||t.origin.name; $('dest').value=t.dest.q||t.dest.name;
+  planTrip();
+};
+window.delTrip = function(i){ const t=getTrips(); t.splice(i,1); setTrips(t); renderTrips(); };
+
+// ---------- browse by place (v0.6) ----------
+// No route needed: type a place + radius, scan everything around it.
+// Reuses the same scan, grouping, filters and camp-focus machinery as plan mode.
+function setMode(m){
+  $('mode-plan').classList.toggle('active', m==='plan');
+  $('mode-browse').classList.toggle('active', m==='browse');
+  $('plan-inputs').style.display = m==='plan' ? '' : 'none';
+  $('browse-inputs').style.display = m==='browse' ? '' : 'none';
+  if(m==='plan') setStatus('Enter a start and destination — or load the example trip.');
+  else setStatus('Type a place — a lake, park, or town — and how far around to look.');
+}
+
+async function scanAroundPoint(center, radiusMi){
+  // bbox covering radius + 6 mi so chargers near edge campsites are included
+  const R=radiusMi+6;
+  const k=Math.max(0.2, Math.cos(center[0]*Math.PI/180));
+  const dLat=R/69, dLon=R/(69*k);
+  const s=(center[0]-dLat).toFixed(5), w=(center[1]-dLon).toFixed(5);
+  const n=(center[0]+dLat).toFixed(5), e=(center[1]+dLon).toFixed(5);
+  const body=`[out:json][timeout:90];(
+    node["amenity"="charging_station"](${s},${w},${n},${e});
+    way["amenity"="charging_station"](${s},${w},${n},${e});
+    node["tourism"="camp_site"](${s},${w},${n},${e});
+    way["tourism"="camp_site"](${s},${w},${n},${e});
+    node["tourism"="camp_pitch"](${s},${w},${n},${e});
+  );out center;`;
+  const parse=res=>{
+    const seen=new Set(); const chargers=[], camps=[];
+    for(const el of res.elements||[]){
+      const key=el.type+'/'+el.id;
+      if(seen.has(key)) continue; seen.add(key);
+      const lat=(el.lat ?? el.center?.lat), lon=(el.lon ?? el.center?.lon);
+      if(lat==null) continue;
+      const tags=el.tags||{};
+      const rec={id:key, lat, lon, tags};
+      if(tags.amenity==='charging_station') chargers.push(rec);
+      else camps.push(rec);
+    }
+    return {chargers, camps};
+  };
+  let res;
+  try{ res=await overpassQuery(body); }
+  catch(err){ await new Promise(r=>setTimeout(r,2500)); res=await overpassQuery(body); }
+  let out=parse(res);
+  if(!out.camps.length && !out.chargers.length){
+    await new Promise(r=>setTimeout(r,2000));   // empty can mean a busy instance
+    try{ const res2=await overpassQuery(body); const out2=parse(res2); if(out2.camps.length||out2.chargers.length) out=out2; }
+    catch(err){ /* keep first result */ }
+  }
+  if(!out.camps.length && !out.chargers.length)
+    throw new Error('Nothing mapped in that area yet — try a wider radius, or a place with a little more around it.');
+  out.camps=groupCampgrounds(out.camps);
+  return out;
+}
+
+async function browsePlace(){
+  const q=$('browse-place').value.trim();
+  if(!q){ setStatus('Type a place to browse around.', true); return; }
+  const radiusMi=+$('browse-radius').value;
+  const btn=$('browse-btn'); btn.disabled=true;
+  try{
+    setStatus('<span class="spinner"></span>Looking up "'+escapeHtml(q)+'"…');
+    const place=await geocode(q);
+    const center=[place.lat, place.lon];
+    setStatus('<span class="spinner"></span>Scanning campsites & chargers within '+radiusMi+' mi of '+escapeHtml(place.name.split(',')[0])+'…');
+    const scan=await scanAroundPoint(center, radiusMi);
+    const campsNear=[];
+    for(const c of scan.camps){
+      const d=milesBetween([c.lat,c.lon], center);
+      if(d<=radiusMi){ c.distToRoute=d; campsNear.push(c); }
+    }
+    campsNear.sort((a,b)=>a.distToRoute-b.distToRoute);
+    // chargers within 6 mi of a campsite (same rule as plan mode)
+    const merged=new Map();
+    for(const ch of scan.chargers){
+      let best=null, bd=Infinity;
+      for(const c of campsNear){
+        const dLat=(c.lat-ch.lat)*69, dLon=(c.lon-ch.lon)*69*Math.cos(ch.lat*Math.PI/180);
+        const d=Math.sqrt(dLat*dLat+dLon*dLon);
+        if(d<bd){ bd=d; best=c; }
+      }
+      if(bd<=6){
+        ch.nearCamp=best; ch.distToCamp=bd;
+        const kw=+(ch.tags.max_power||0)/1000||0;
+        ch.kw=kw; ch.fast=kw>=50||/combo|chademo/i.test(JSON.stringify(ch.tags));
+        merged.set(ch.id, ch);
+      }
+    }
+    const campChargers=[...merged.values()];
+    for(const c of campsNear){
+      c.chargeNear=campChargers.some(ch=>{
+        const dLat=(ch.lat-c.lat)*69, dLon=(ch.lon-c.lon)*69*Math.cos(c.lat*Math.PI/180);
+        return Math.sqrt(dLat*dLat+dLon*dLon)<=6; });
+    }
+    const trip={mode:'browse', place, center, radiusMi, campChargers,
+                campsNear:campsNear.slice(0,120), campsNearCount:campsNear.length,
+                origin:{name:place.name}, dest:{name:place.name}};
+    currentTrip=trip; lastPlan={mode:'browse', place, radiusMi};
+    renderBrowse(trip); renderCampsNear(trip); renderSummary(trip);
+    setStatus(`Browsing ${escapeHtml(place.name.split(',')[0])}: ${campsNear.length} campsites + ${campChargers.length} chargers within ${radiusMi} mi.`);
+  }catch(err){
+    console.error(err);
+    setStatus(escapeHtml(err.message||'Something went wrong.'), true);
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+function renderBrowse(trip){
+  closeCampFocus();
+  layerGroup.clearLayers();
+  campChargerMarkers.clear();
+  const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#1f6f54';
+  const circle=L.circle(trip.center, {radius:trip.radiusMi*MILES, color:accent, weight:2,
+    dashArray:'8 6', fillColor:accent, fillOpacity:.04}).addTo(layerGroup);
+  L.marker(trip.center, {icon:startIcon()}).addTo(layerGroup)
+    .bindPopup('<div class="pop"><b>'+escapeHtml(trip.place.name)+'</b><span class="sub">Browsing within '+trip.radiusMi+' mi</span></div>');
+  drawFilteredMarkers(trip);
+  map.fitBounds(circle.getBounds(), {padding:[30,30]});
+}
+
+function renderBrowseSummary(trip){
+  const shown=filteredCamps;
+  $('results').innerHTML=`
+    <div class="summary">
+      <div class="head"><span>Campsites within ${trip.radiusMi} mi of ${escapeHtml(trip.place.name.split(',')[0])}</span>
+        <span class="num">${shown.length}${anyFilterActive()?` of ${trip.campsNearCount}`:''}</span></div>
+      <div class="legs"><div class="leg"><div class="icon">⛺</div><div class="body">
+        <div class="name">${shown.length} campsite${shown.length>1?'s':''}${anyFilterActive()?' matching your filters':''}</div>
+        <div class="meta">${shown.filter(c=>c.chargeNear).length}+ with charging nearby — click a row or a ⛺ marker for website + chargers</div>
+      </div></div></div>
+    </div>
+    <div class="actions" style="margin-top:12px;">
+      <button class="small" id="save-btn">💾 Save this place</button>
+      <button class="small" id="gpx-btn">⬇ GPX</button>
+      <button class="small" id="print-btn">🖨 Print</button>
+    </div>`;
+  $('save-btn').onclick=saveTrip;
+  $('gpx-btn').onclick=()=>downloadGPX(trip);
+  $('print-btn').onclick=()=>{ buildPrintDoc(trip); window.print(); };
+}
+
+// ---------- main plan flow ----------
+async function planTrip(){
+  const oq=$('origin').value.trim(), dq=$('dest').value.trim();
+  if(!oq||!dq){ setStatus('Fill in both a start and a destination.', true); return; }
+  const btn=$('plan-btn'); btn.disabled=true;
+  try{
+    setStatus('<span class="spinner"></span>Geocoding…');
+    const [origin,dest]=await Promise.all([geocode(oq), geocode(dq)]);
+
+    setStatus('<span class="spinner"></span>Routing…');
+    const route=await routeBetween(origin,dest);
+
+    setStatus('<span class="spinner"></span>Scanning chargers &amp; campsites along the route…');
+    const scan=await scanAlongRoute(route.coords, (i,n)=>setStatus(`<span class="spinner"></span>Scanning chargers &amp; campsites… (${i}/${n} segments)`));
+
+    // camps within ~8 mi of route
+    const campsNear=[];
+    for(const c of scan.camps){
+      const d=distToLine([c.lat,c.lon], route.coords);
+      if(d<=8){ c.distToRoute=d; campsNear.push(c); }
+    }
+    campsNear.sort((a,b)=>a.distToRoute-b.distToRoute);
+
+    setStatus('<span class="spinner"></span>Scanning chargers near each campsite…');
+    const campScan = await scanChargersNearCamps(campsNear);
+    // merged charger layer: camp-scan results + route-scan chargers within 6 mi of a camp
+    const merged = new Map();
+    for(const ch of campScan) merged.set(ch.id, ch);
+    for(const ch of scan.chargers){
+      if(merged.has(ch.id)) continue;
+      let best=null, bd=Infinity;
+      for(const c of campsNear){
+        const dLat=(c.lat-ch.lat)*69, dLon=(c.lon-ch.lon)*69*Math.cos(ch.lat*Math.PI/180);
+        const d=Math.sqrt(dLat*dLat+dLon*dLon);
+        if(d<bd){ bd=d; best=c; }
+      }
+      if(bd<=6){
+        ch.nearCamp=best; ch.distToCamp=bd;
+        const kw=+(ch.tags.max_power||0)/1000||0;
+        ch.kw=kw; ch.fast=kw>=50||/combo|chademo/i.test(JSON.stringify(ch.tags));
+        merged.set(ch.id, ch);
+      }
+    }
+    const campChargers=[...merged.values()];
+    for(const c of campsNear){
+      c.chargeNear = campChargers.some(ch=>{
+        const dLat=(ch.lat-c.lat)*69, dLon=(ch.lon-c.lon)*69*Math.cos(c.lat*Math.PI/180);
+        return Math.sqrt(dLat*dLat+dLon*dLon)<=6; });
+    }
+
+    const trip={origin,dest,route,campChargers,campsNear:campsNear.slice(0,120),campsNearCount:campsNear.length};
+    currentTrip=trip; lastPlan={mode:'plan',origin,dest};
+    renderTrip(trip); renderCampsNear(trip); renderSummary(trip);
+    setStatus(`Planned: ${fmtMi(route.meters)} mi, ${campsNear.length} campsites + ${campChargers.length} chargers near them.`);
+  }catch(err){
+    console.error(err);
+    setStatus(escapeHtml(err.message||'Something went wrong.'), true);
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+$('plan-btn').onclick = planTrip;
+$('origin').addEventListener('keydown', e=>{ if(e.key==='Enter') planTrip(); });
+$('dest').addEventListener('keydown', e=>{ if(e.key==='Enter') planTrip(); });
+$('example-btn').onclick = ()=>{
+  $('origin').value='Gaithersburg, MD';
+  $('dest').value='Deep Creek Lake, MD';
+  planTrip();
+};
+
+FILTER_SELECT_IDS.forEach(id=>{ const el=$(id); if(el) el.addEventListener('change', onFiltersChanged); });
+$('filter-reset').onclick = resetFilters;
+$('mode-plan').onclick = ()=>setMode('plan');
+$('mode-browse').onclick = ()=>setMode('browse');
+$('browse-btn').onclick = browsePlace;
+$('browse-place').addEventListener('keydown', e=>{ if(e.key==='Enter') browsePlace(); });
+$('browse-radius').addEventListener('input', ()=>{ $('browse-radius-val').textContent=$('browse-radius').value+' mi'; });
+$('pro-buy-btn').onclick = ()=>{
+  if(!CONFIG.checkoutUrl){ $('pro-buy-note').textContent='Checkout isn\'t live yet — the store is still being set up. Check back soon.'; return; }
+  window.open(CONFIG.checkoutUrl, '_blank', 'noopener');
+};
+$('pro-unlock-btn').onclick = ()=>{
+  const k=$('pro-key').value.trim();
+  const msg=$('pro-unlock-msg');
+  if(k.length<12){ msg.textContent='That key looks too short — copy the whole thing from your Polar receipt email.'; return; }
+  setProKey(k);
+  msg.textContent=''; $('pro-key').value='';
+  openProModal();
+  renderTrips();
+  setStatus('Pro unlocked — unlimited saved trips on this device.');
+};
+$('pro-remove-btn').onclick = ()=>{ clearPro(); openProModal(); renderTrips(); };
+
+renderTrips();
+setStatus('Enter a start and destination — or load the example trip.');
+</script>
+</body>
+</html>
