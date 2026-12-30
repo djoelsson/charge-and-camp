@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Charge &amp; Camp — find campsites &amp; the charging near them (prototype)</title>
+<title>Plugs and Pines — find campsites &amp; the charging near them (prototype)</title>
 <meta name="description" content="Plan a drive or browse by place — see every campsite with the EV charging stations near each one. Community-mapped, one-time price, no subscription.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -191,9 +191,9 @@
 </head>
 <body>
 <header>
-  <h1>Charge <span>&amp;</span> Camp</h1>
+  <h1>Plugs <span>and</span> Pines</h1>
   <div class="tag">Find campsites &middot; every charger nearby</div>
-  <div class="proto">PROTOTYPE v0.8</div>
+  <div class="proto">PROTOTYPE v0.9</div>
 </header>
 <main>
   <div id="panel">
@@ -300,8 +300,8 @@
       <p><b>Data:</b> routes © OpenStreetMap contributors (OSRM). Chargers &amp; campsites from OpenStreetMap via Overpass — community-mapped, so rural coverage is thinner than dealer-grade databases.</p>
       <p><b>Questions &amp; support:</b> <a href="mailto:chargecamp-support@djoelsson.com">chargecamp-support@djoelsson.com</a></p>
       <p><b>Refunds:</b> 30-day money-back guarantee — not happy? Email us within 30 days of purchase and we'll refund you, no questions asked.</p>
-      <p><b>Terms:</b> Charge &amp; Camp Pro is a one-time $29 purchase that unlocks unlimited saved trips and Pro features on this device, delivered as a license key by email. Payments are handled by Polar as merchant of record.</p>
-      <p>Prototype v0.8 · built 2026-12-30 · pay-once model · checkout via Polar.</p>
+      <p><b>Terms:</b> Plugs and Pines Pro is a one-time $29 purchase that unlocks unlimited saved trips and Pro features on this device, delivered as a license key by email. Payments are handled by Polar as merchant of record.</p>
+      <p>Prototype v0.9 · built 2026-12-30 · pay-once model · checkout via Polar.</p>
     </div>
   </div>
   <div id="map"></div>
@@ -309,7 +309,7 @@
 
 <div class="modal-bg" id="pro-modal">
   <div class="modal">
-    <h2>Charge &amp; Camp Pro</h2>
+    <h2>Plugs and Pines Pro</h2>
     <div class="price">$29 <small>once. yours forever.</small></div>
     <p>Free covers 3 saved trips. Pro adds:</p>
     <ul>
@@ -343,8 +343,8 @@
 
 <div class="modal-bg" id="welcome-modal">
   <div class="modal">
-    <h2>Welcome to Charge &amp; Camp</h2>
-    <p>Charge &amp; Camp helps EV road-trippers find <b>campsites</b> &mdash; and the <b>charging infrastructure near each one</b>. Plan a route or browse any place, then save the trips you like.</p>
+    <h2>Welcome to Plugs and Pines</h2>
+    <p>Plugs and Pines helps EV road-trippers find <b>campsites</b> &mdash; and the <b>charging infrastructure near each one</b>. Plan a route or browse any place, then save the trips you like.</p>
     <ul>
       <li>Campsites with tents, hookups, fees &amp; reservation info</li>
       <li>EV chargers near every campsite, with real driving distances</li>
@@ -1096,7 +1096,7 @@ function downloadGPX(trip){
     trk=` <trk><name>Trip route</name><trkseg>\n${trip.route.coords.map(p=>`<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`).join('\n')}\n </trkseg></trk>`;
   }
   const gpx=`<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="ChargeAndCamp" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="PlugsAndPines" xmlns="http://www.topografix.com/GPX/1/1">
  <metadata><name>${escapeHtml(metaName)}</name></metadata>
 ${pts.join('\n')}
 ${trk}
@@ -1104,7 +1104,7 @@ ${trk}
   const blob=new Blob([gpx],{type:'application/gpx+xml'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
-  a.download='charge-and-camp-trip.gpx';
+  a.download='plugs-and-pines-trip.gpx';
   a.click(); URL.revokeObjectURL(a.href);
 }
 
@@ -1113,17 +1113,17 @@ function buildPrintDoc(trip){
   const campRows=trip.campsNear.map(c=>`<tr><td>⛺</td><td>${escapeHtml(c.tags.name||'Campsite (unnamed)')}${campWebsite(c)?'<br><span style="color:#444">'+escapeHtml(campWebsite(c))+'</span>':''}</td><td>${c.distToRoute.toFixed(1)} ${distLabel(trip)}</td><td>${c.chargeNear?'charging nearby':'no charging flagged'}</td></tr>`).join('');
   let head;
   if(trip.mode==='browse'){
-    head=`<h1>Charge &amp; Camp — campsites near ${escapeHtml(trip.place.name)}</h1>
+    head=`<h1>Plugs and Pines — campsites near ${escapeHtml(trip.place.name)}</h1>
     <div class="meta">Within ${trip.radiusMi} mi of ${escapeHtml(trip.place.name)}<br>Generated ${new Date().toLocaleDateString()} · community-mapped data — verify before relying on it</div>`;
   } else {
     const hrs=Math.floor(trip.route.seconds/3600), min=Math.round((trip.route.seconds%3600)/60);
-    head=`<h1>Charge &amp; Camp — trip plan</h1>
+    head=`<h1>Plugs and Pines — trip plan</h1>
     <div class="meta">${escapeHtml(trip.origin.name)} → ${escapeHtml(trip.dest.name)} · ${fmtMi(trip.route.meters)} mi · ${hrs}h ${min}m driving<br>Generated ${new Date().toLocaleDateString()} · community-mapped data — verify before relying on it</div>`;
   }
   $('print-doc').innerHTML=`
     ${head}
     <table><tr><th></th><th>Campsite</th><th>Distance</th><th>Charging</th></tr>${campRows}</table>
-    <div class="foot">Routes &amp; points © OpenStreetMap contributors. Community-mapped data — verify chargers before relying on them. chargeandcamp prototype.</div>`;
+    <div class="foot">Routes &amp; points © OpenStreetMap contributors. Community-mapped data — verify chargers before relying on them. plugsandpines prototype.</div>`;
 }
 
 // ---------- saved trips (free tier = 3) ----------

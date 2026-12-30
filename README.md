@@ -1,4 +1,4 @@
-# Charge & Camp
+# Plugs and Pines
 
 Campsite-first discovery for EV road trips: find campgrounds on your route — or
 around any place you name — and see every EV charging station near each one.
