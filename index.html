@@ -341,6 +341,25 @@
   </div>
 </div>
 
+<div class="modal-bg" id="welcome-modal">
+  <div class="modal">
+    <h2>Welcome to Charge &amp; Camp</h2>
+    <p>Charge &amp; Camp helps EV road-trippers find <b>campsites</b> &mdash; and the <b>charging infrastructure near each one</b>. Plan a route or browse any place, then save the trips you like.</p>
+    <ul>
+      <li>Campsites with tents, hookups, fees &amp; reservation info</li>
+      <li>EV chargers near every campsite, with real driving distances</li>
+      <li>Live filters + a printable, GPX-ready trip plan</li>
+      <li>Free: 3 saved trips &middot; Pro: unlimited, $29 once</li>
+    </ul>
+    <label style="display:flex; align-items:center; gap:8px; text-transform:none; font-size:13px; font-weight:500; color:var(--ink); margin:2px 0 14px; cursor:pointer;">
+      <input type="checkbox" id="welcome-dontshow" checked style="margin:0; accent-color:var(--accent);"> Don't show this again
+    </label>
+    <div class="actions">
+      <button class="primary" id="welcome-gotit">Got it &mdash; start exploring</button>
+    </div>
+  </div>
+</div>
+
 <div id="print-doc"></div>
 
 <script>
@@ -1418,6 +1437,17 @@ $('pro-remove-btn').onclick = ()=>{ clearPro(); openProModal(); renderTrips(); }
 
 renderTrips();
 setStatus('Enter a start and destination — or load the example trip.');
+
+// ---------- first-visit welcome popup ----------
+function welcomeDismissed(){ try{ return localStorage.getItem('cc_welcome_dismissed')==='1'; }catch(e){ return false; } }
+function closeWelcome(){
+  try{ if($('welcome-dontshow').checked) localStorage.setItem('cc_welcome_dismissed','1'); }catch(e){}
+  $('welcome-modal').classList.remove('open');
+}
+$('welcome-gotit').onclick = closeWelcome;
+$('welcome-modal').addEventListener('click', function(e){ if(e.target===this) closeWelcome(); });
+document.addEventListener('keydown', function(e){ if(e.key==='Escape' && $('welcome-modal').classList.contains('open')) closeWelcome(); });
+if(!welcomeDismissed()) $('welcome-modal').classList.add('open');
 </script>
 </body>
 </html>
