@@ -8,3 +8,7 @@ __pycache__/
 # scratch / local
 *.log
 /tmp/
+
+# Project planning docs — kept local, not published (repo is public)
+AGENTS.md
+PLAN.md
