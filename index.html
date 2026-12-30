@@ -300,7 +300,7 @@
       <p><b>Data:</b> routes © OpenStreetMap contributors (OSRM). Chargers &amp; campsites from OpenStreetMap via Overpass — community-mapped, so rural coverage is thinner than dealer-grade databases.</p>
       <p><b>Questions &amp; support:</b> <a href="mailto:chargecamp-support@djoelsson.com">chargecamp-support@djoelsson.com</a></p>
       <p><b>Refunds:</b> 30-day money-back guarantee — not happy? Email us within 30 days of purchase and we'll refund you, no questions asked.</p>
-      <p><b>Terms:</b> Plugs and Pines Pro is a one-time $29 purchase that unlocks unlimited saved trips and Pro features on this device, delivered as a license key by email. Payments are handled by Polar as merchant of record.</p>
+      <p><b>Terms:</b> Plugs and Pines Pro is a one-time $29 purchase that unlocks saved trips, GPX export, printing and Pro features on this device, delivered as a license key by email. Payments are handled by Polar as merchant of record.</p>
       <p>Prototype v0.9 · built 2026-12-30 · pay-once model · checkout via Polar.</p>
     </div>
   </div>
@@ -311,10 +311,11 @@
   <div class="modal">
     <h2>Plugs and Pines Pro</h2>
     <div class="price">$29 <small>once. yours forever.</small></div>
-    <p>Free covers 3 saved trips. Pro adds:</p>
+    <p>Free covers planning, browsing, live filters and driving distances — while you're here. Pro adds:</p>
     <ul>
-      <li>Unlimited saved trips</li>
-      <li>GPX + printable itinerary packs</li>
+      <li><b>Save trips</b> — unlimited, on this device</li>
+      <li><b>GPX export</b> — take your trip anywhere</li>
+      <li><b>Printing</b> — printable itinerary packs</li>
       <li>Offline trip bundles for dead zones</li>
       <li>AFDC (dealer-grade) charger data layer — when it lands</li>
     </ul>
@@ -331,7 +332,7 @@
       <p style="font-size:11.5px; color:var(--muted); min-height:14px; margin:6px 0 0;" id="pro-unlock-msg"></p>
     </div>
     <div id="pro-unlocked" style="display:none;">
-      <p>✓ <b>Pro unlocked on this device.</b> Unlimited saved trips, GPX &amp; print packs.</p>
+      <p>✓ <b>Pro unlocked on this device.</b> Saving trips, GPX export and printing are now available.</p>
       <p style="font-size:12px; color:var(--muted); word-break:break-all;" id="pro-key-line"></p>
       <button class="small" id="pro-remove-btn">Remove Pro from this device</button>
     </div>
@@ -344,12 +345,12 @@
 <div class="modal-bg" id="welcome-modal">
   <div class="modal">
     <h2>Welcome to Plugs and Pines</h2>
-    <p>Plugs and Pines helps EV road-trippers find <b>campsites</b> &mdash; and the <b>charging infrastructure near each one</b>. Plan a route or browse any place, then save the trips you like.</p>
+    <p>Plugs and Pines helps EV road-trippers find <b>campsites</b> &mdash; and the <b>charging infrastructure near each one</b>. Plan a route or browse any place &mdash; Pro lets you save trips and export them.</p>
     <ul>
-      <li>Campsites with tents, hookups, fees &amp; reservation info</li>
-      <li>EV chargers near every campsite, with real driving distances</li>
-      <li>Live filters + a printable, GPX-ready trip plan</li>
-      <li>Free: 3 saved trips &middot; Pro: unlimited, $29 once</li>
+    <li>Campsites with tents, hookups, fees &amp; reservation info</li>
+    <li>EV chargers near every campsite, with real driving distances</li>
+    <li>Live filters + a clear trip plan</li>
+    <li>Free: plan &amp; browse &middot; Pro: save trips, GPX &amp; printing, $29 once</li>
     </ul>
     <label style="display:flex; align-items:center; gap:8px; text-transform:none; font-size:13px; font-weight:500; color:var(--ink); margin:2px 0 14px; cursor:pointer;">
       <input type="checkbox" id="welcome-dontshow" checked style="margin:0; accent-color:var(--accent);"> Don't show this again
@@ -689,6 +690,7 @@ function renderSummary(trip){
       </div></div>`
     : '';
 
+  const lock = isPro() ? '' : '🔒 ';
   $('results').innerHTML = `
     <div class="summary">
       <div class="head"><span>${escapeHtml(trip.origin.name.split(',')[0])} → ${escapeHtml(trip.dest.name.split(',')[0])}</span>
@@ -696,14 +698,14 @@ function renderSummary(trip){
       <div class="legs">${campsHtml}</div>
     </div>
     <div class="actions" style="margin-top:12px;">
-      <button class="small" id="save-btn">💾 Save trip</button>
-      <button class="small" id="gpx-btn">⬇ GPX</button>
-      <button class="small" id="print-btn">🖨 Print</button>
+      <button class="small" id="save-btn">${lock}💾 Save trip</button>
+      <button class="small" id="gpx-btn">${lock}⬇ GPX</button>
+      <button class="small" id="print-btn">${lock}🖨 Print</button>
     </div>`;
 
   $('save-btn').onclick = saveTrip;
   $('gpx-btn').onclick = () => downloadGPX(trip);
-  $('print-btn').onclick = () => { buildPrintDoc(trip); window.print(); };
+  $('print-btn').onclick = () => printTrip(trip);
 }
 
 // ---------- filters (v0.5) ----------
@@ -1081,6 +1083,7 @@ function clearCampFocusOverlay(){
 
 // ---------- GPX ----------
 function downloadGPX(trip){
+  if(!isPro()){ openProModal(); return; }
   const wpt=(lat,lon,name,cmt)=>`  <wpt lat="${lat.toFixed(6)}" lon="${lon.toFixed(6)}"><name>${escapeHtml(name)}</name><cmt>${escapeHtml(cmt||'')}</cmt></wpt>`;
   let pts=[], trk='', metaName;
   if(trip.mode==='browse'){
@@ -1109,6 +1112,10 @@ ${trk}
 }
 
 // ---------- print ----------
+function printTrip(trip){
+  if(!isPro()){ openProModal(); return; }
+  buildPrintDoc(trip); window.print();
+}
 function buildPrintDoc(trip){
   const campRows=trip.campsNear.map(c=>`<tr><td>⛺</td><td>${escapeHtml(c.tags.name||'Campsite (unnamed)')}${campWebsite(c)?'<br><span style="color:#444">'+escapeHtml(campWebsite(c))+'</span>':''}</td><td>${c.distToRoute.toFixed(1)} ${distLabel(trip)}</td><td>${c.chargeNear?'charging nearby':'no charging flagged'}</td></tr>`).join('');
   let head;
@@ -1126,8 +1133,9 @@ function buildPrintDoc(trip){
     <div class="foot">Routes &amp; points © OpenStreetMap contributors. Community-mapped data — verify chargers before relying on them. plugsandpines prototype.</div>`;
 }
 
-// ---------- saved trips (free tier = 3) ----------
-const FREE_LIMIT = 3;
+// ---------- saved trips (Pro only — free has no saving) ----------
+// Existing saves made under the old 3-free tier stay loadable/deletable;
+// only new saves are gated, so nobody loses trips they already stored.
 // file:// pages in some browsers block localStorage — fall back to memory (session-only)
 let MEM_TRIPS = null, STORE_OK = true;
 function storeGet(){ try{ return localStorage.getItem('cc_trips'); }catch(e){ STORE_OK=false; return MEM_TRIPS; } }
@@ -1159,8 +1167,8 @@ window.openProModal = openProModal;
 
 function saveTrip(){
   if(!lastPlan) return;
+  if(!isPro()){ openProModal(); return; }
   const trips=getTrips();
-  if(trips.length>=FREE_LIMIT && !isPro()){ openProModal(); return; }
   const rec = lastPlan.mode==='browse'
     ? {name:'Campsites near '+lastPlan.place.name.split(',')[0], mode:'browse', place:lastPlan.place, radiusMi:lastPlan.radiusMi, saved:new Date().toISOString().slice(0,10)}
     : {name:(lastPlan.origin.name.split(',')[0])+' → '+(lastPlan.dest.name.split(',')[0]), mode:'plan', origin:lastPlan.origin, dest:lastPlan.dest, saved:new Date().toISOString().slice(0,10)};
@@ -1172,16 +1180,14 @@ function saveTrip(){
 function renderTrips(){
   const trips=getTrips();
   $('trips-box').style.display='block';
-  $('trip-count').textContent=isPro() ? trips.length+' / unlimited (Pro)' : trips.length+' / '+FREE_LIMIT+' free';
+  $('trip-count').textContent=isPro() ? trips.length+' / unlimited (Pro)' : (trips.length ? trips.length+' saved (Pro)' : 'Pro feature');
   $('trip-list').innerHTML = trips.map((t,i)=>
     `<div class="trip-item"><span class="tname">⛺ ${escapeHtml(t.name)}</span>
      <button class="small" onclick="loadTrip(${i})">Load</button>
      <button class="small" onclick="delTrip(${i})">✕</button></div>`).join('') || '<div class="trip-item" style="color:var(--muted)">No saved trips yet.</div>';
   $('trip-gate').innerHTML = (STORE_OK ? '' : '<em>Saves are session-only in this browser mode (file://). </em>') + (isPro()
     ? `<b>Pro</b> — unlimited trips on this device. <a onclick="openProModal()">manage</a>.`
-    : (trips.length>=FREE_LIMIT
-      ? `Free tier reached. <a onclick="openProModal()">Get Pro — $29 once</a> for unlimited trips.`
-      : `Free: ${FREE_LIMIT-trips.length} save${FREE_LIMIT-trips.length>1?'s':''} left. <a onclick="openProModal()">Pro: unlimited, $29 once</a>.`));
+    : `Saving trips is a <b>Pro</b> feature. <a onclick="openProModal()">Get Pro — $29 once</a> for unlimited saved trips, GPX export &amp; printing.${trips.length?' Your existing saves above still load.':''}`);
 }
 window.loadTrip = function(i){
   const t=getTrips()[i]; if(!t) return;
@@ -1322,6 +1328,7 @@ function renderBrowse(trip){
 
 function renderBrowseSummary(trip){
   const shown=filteredCamps;
+  const lock = isPro() ? '' : '🔒 ';
   $('results').innerHTML=`
     <div class="summary">
       <div class="head"><span>Campsites within ${trip.radiusMi} mi of ${escapeHtml(trip.place.name.split(',')[0])}</span>
@@ -1332,13 +1339,13 @@ function renderBrowseSummary(trip){
       </div></div></div>
     </div>
     <div class="actions" style="margin-top:12px;">
-      <button class="small" id="save-btn">💾 Save this place</button>
-      <button class="small" id="gpx-btn">⬇ GPX</button>
-      <button class="small" id="print-btn">🖨 Print</button>
+      <button class="small" id="save-btn">${lock}💾 Save this place</button>
+      <button class="small" id="gpx-btn">${lock}⬇ GPX</button>
+      <button class="small" id="print-btn">${lock}🖨 Print</button>
     </div>`;
   $('save-btn').onclick=saveTrip;
   $('gpx-btn').onclick=()=>downloadGPX(trip);
-  $('print-btn').onclick=()=>{ buildPrintDoc(trip); window.print(); };
+  $('print-btn').onclick=()=>printTrip(trip);
 }
 
 // ---------- main plan flow ----------
@@ -1431,7 +1438,7 @@ $('pro-unlock-btn').onclick = ()=>{
   msg.textContent=''; $('pro-key').value='';
   openProModal();
   renderTrips();
-  setStatus('Pro unlocked — unlimited saved trips on this device.');
+  setStatus('Pro unlocked — saving trips, GPX export and printing are now available.');
 };
 $('pro-remove-btn').onclick = ()=>{ clearPro(); openProModal(); renderTrips(); };
 

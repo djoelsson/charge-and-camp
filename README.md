@@ -27,9 +27,10 @@ localStorage there, so saved trips become session-only.
 - **Live filters** — campsite type / hookups / cost / reservation, and charger
   network / speed / connector. Places that lack the tag are hidden, and the
   count of hidden places is shown — "unknown" is never treated as "no".
-- **Printable itinerary + GPX** for offline use in dead zones.
-- Free tier: 3 saved trips. Pro: unlimited, one-time price (checkout via
-  Polar).
+- **Printable itinerary + GPX** — Pro features (see below).
+- Free: plan & browse, live filters, driving distances. Pro ($29 once, checkout
+  via Polar): save trips (unlimited), GPX export, and printing — plus offline
+  bundles and the AFDC data layer when they land.
 
 ## Data & attribution
 
