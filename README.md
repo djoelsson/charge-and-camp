@@ -40,5 +40,6 @@ localStorage there, so saved trips become session-only.
 
 ## Status
 
-v0.7 prototype. Checkout is wired client-side (Polar checkout URL pending);
-public hosting not yet chosen. See commit history for the build log.
+v0.7 prototype. Checkout is wired client-side (Polar checkout URL pending).
+Live at https://djoelsson.github.io/charge-and-camp/ (GitHub Pages).
+See commit history for the build log.
