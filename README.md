@@ -41,6 +41,6 @@ localStorage there, so saved trips become session-only.
 
 ## Status
 
-v0.8 prototype. Checkout is wired client-side via Polar.
-Live at https://djoelsson.github.io/charge-and-camp/ (GitHub Pages).
+v1.0. Checkout is wired client-side via Polar.
+Live at https://plugsandpines.com/ (Cloudflare Pages).
 See commit history for the build log.

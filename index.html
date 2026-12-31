@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Plugs and Pines: the EV camping trip planner</title>
 <meta name="description" content="Plan a drive or browse by place — see every campsite with the EV charging stations near each one. Community-mapped, one-time price, no subscription.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6f54'/%3E%3Cpath d='M16 4 22 14h-3l5 7h-4l4.5 6h-17L12 21H8l5-7h-3Z' fill='%23fff'/%3E%3Crect x='14.7' y='27' width='2.6' height='3' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -30,8 +31,8 @@
   .logo{flex-shrink:0; align-self:center; display:block;}
   .brand{display:flex; flex-direction:column; gap:1px;}
   .tagline{font-size:13px; color:var(--muted); letter-spacing:.01em;}
-  header .proto{margin-left:auto; font-size:11px; color:var(--warn); background:var(--warn-soft);
-    border:1px solid #ead9bd; padding:2px 8px; border-radius:99px;}
+  header .ver{margin-left:auto; font-size:11px; color:var(--accent); background:var(--accent-soft);
+    border:1px solid #cfe0d8; padding:2px 8px; border-radius:99px;}
   main{flex:1; display:flex; min-height:0;}
   #panel{
     width:390px; min-width:340px; background:var(--panel); border-right:1px solid var(--border);
@@ -82,7 +83,7 @@
     box-shadow:0 1px 3px rgba(28,36,32,.06);}
   .summary .head{background:var(--accent-soft); padding:10px 14px; font-weight:700; font-size:14px;
     display:flex; justify-content:space-between; align-items:baseline;}
-  .summary .head .num{font-variant-numeric:tabular-nums;}
+  .summary .head .num{font-variant-numeric:tabular-nums; white-space:nowrap; flex-shrink:0;}
   .legs{padding:6px 0;}
   .leg{display:flex; gap:10px; padding:8px 14px; border-bottom:1px solid var(--border); font-size:13.5px;}
   .leg:last-child{border-bottom:none;}
@@ -196,7 +197,7 @@
   @media (max-width: 760px){
     header{padding:10px 14px; gap:8px;}
     header h1{font-size:17px; white-space:nowrap;}
-    header .proto{display:none;}
+    header .ver{display:none;}
     main{flex-direction:column;}
     #panel{width:100%; min-width:0; max-height:46vh; border-right:none; border-bottom:1px solid var(--border);}
   }
@@ -209,7 +210,7 @@
     <h1>Plugs <span>and</span> Pines</h1>
     <div class="tagline">the EV camping trip planner</div>
   </div>
-  <div class="proto">PROTOTYPE v0.9</div>
+  <div class="ver">v1.0</div>
 </header>
 <main>
   <div id="panel">
@@ -246,7 +247,6 @@
     <div id="status"></div>
     <div id="results"></div>
     <div id="layer-toggle" style="display:none;"><button class="small" id="chargers-toggle" aria-pressed="false" onclick="toggleChargers()">⚡ Chargers on map: off</button></div>
-    <div class="camp-list" id="camp-list" style="display:none;"></div>
     <div class="filters" id="filters-box" style="display:none;">
       <div class="fhead"><span>Filters</span><span class="fnote">narrows what's shown</span></div>
       <div class="fgroup">
@@ -307,6 +307,7 @@
       <div class="f-status" id="filter-status"><span style="color:var(--muted)">No filters applied.</span></div>
       <button class="small" id="filter-reset" style="display:none; align-self:flex-start;">Reset filters</button>
     </div>
+    <div class="camp-list" id="camp-list" style="display:none;"></div>
     <div id="camp-focus"></div>
     <div class="trips" id="trips-box" style="display:none;">
       <div class="head"><span>Saved trips</span><span id="trip-count"></span></div>
@@ -318,7 +319,7 @@
       <p><b>Questions &amp; support:</b> <a href="mailto:chargecamp-support@djoelsson.com">chargecamp-support@djoelsson.com</a></p>
       <p><b>Refunds:</b> 30-day money-back guarantee — not happy? Email us within 30 days of purchase and we'll refund you, no questions asked.</p>
       <p><b>Terms:</b> Plugs and Pines Pro is a one-time $29 purchase that unlocks saved trips, GPX export, printing and Pro features on this device, delivered as a license key by email. Payments are handled by Polar as merchant of record.</p>
-      <p>Prototype v0.9 · built 2026-12-30 · pay-once model · checkout via Polar.</p>
+      <p>Version 1.0 · pay-once model · checkout via Polar.</p>
     </div>
   </div>
   <div id="map"></div>
@@ -532,9 +533,6 @@ async function scanAlongRoute(coords, progress){
       const lat=(el.lat ?? el.center?.lat), lon=(el.lon ?? el.center?.lon);
       if(lat==null) continue;
       const tags=el.tags||{};
-      if(el.type.startsWith('node') && tags.amenity==='charging_station' || tags.tourism?.includes('camp')){
-        // dedupe handled above
-      }
       const rec={id:key, lat, lon, tags};
       if(tags.amenity==='charging_station') chargers.push(rec);
       else camps.push(rec);
@@ -712,7 +710,7 @@ function renderSummary(trip){
   const campsHtml = trip.campsNearCount
     ? `<div class="leg"><div class="icon">⛺</div><div class="body">
         <div class="name">${shown.length} campsite${shown.length>1?'s':''} near your route${anyFilterActive()?` <span style="font-weight:400;color:var(--muted)">(of ${trip.campsNearCount})</span>`:''}</div>
-        <div class="meta">${shown.filter(c=>c.chargeNear).length}+ with charging nearby — click a ⛺ marker or a list row for its website + chargers</div>
+        <div class="meta">${shown.filter(c=>c.chargeNear).length} with charging nearby — click a ⛺ marker or a list row for its website + chargers</div>
       </div></div>`
     : '';
 
@@ -872,9 +870,9 @@ function focusCampFromList(i){
 }
 
 function readFiltersFromSelects(){
-  const map = {'f-camp-type':'campType','f-camp-hookup':'campHookup','f-camp-cost':'campCost','f-camp-res':'campRes',
+  const idMap = {'f-camp-type':'campType','f-camp-hookup':'campHookup','f-camp-cost':'campCost','f-camp-res':'campRes',
                'f-ch-network':'chNetwork','f-ch-speed':'chSpeed','f-ch-connector':'chConnector'};
-  for(const [id, key] of Object.entries(map)){
+  for(const [id, key] of Object.entries(idMap)){
     const el = $(id);
     if(el) filters[key] = el.value || 'all';
   }
@@ -1158,7 +1156,7 @@ function buildPrintDoc(trip){
   $('print-doc').innerHTML=`
     ${head}
     <table><tr><th></th><th>Campsite</th><th>Distance</th><th>Charging</th></tr>${campRows}</table>
-    <div class="foot">Routes &amp; points © OpenStreetMap contributors. Community-mapped data — verify chargers before relying on them. plugsandpines prototype.</div>`;
+    <div class="foot">Routes &amp; points © OpenStreetMap contributors. Community-mapped data — verify chargers before relying on them. plugsandpines.com.</div>`;
 }
 
 // ---------- saved trips (Pro only — free has no saving) ----------
@@ -1364,7 +1362,7 @@ function renderBrowseSummary(trip){
         <span class="num">${shown.length}${anyFilterActive()?` of ${trip.campsNearCount}`:''}</span></div>
       <div class="legs"><div class="leg"><div class="icon">⛺</div><div class="body">
         <div class="name">${shown.length} campsite${shown.length>1?'s':''}${anyFilterActive()?' matching your filters':''}</div>
-        <div class="meta">${shown.filter(c=>c.chargeNear).length}+ with charging nearby — click a row or a ⛺ marker for website + chargers</div>
+        <div class="meta">${shown.filter(c=>c.chargeNear).length} with charging nearby — click a row or a ⛺ marker for website + chargers</div>
       </div></div></div>
     </div>
     <div class="actions" style="margin-top:12px;">
@@ -1482,7 +1480,8 @@ function closeWelcome(){
 }
 $('welcome-gotit').onclick = closeWelcome;
 $('welcome-modal').addEventListener('click', function(e){ if(e.target===this) closeWelcome(); });
-document.addEventListener('keydown', function(e){ if(e.key==='Escape' && $('welcome-modal').classList.contains('open')) closeWelcome(); });
+$('pro-modal').addEventListener('click', function(e){ if(e.target===this) this.classList.remove('open'); });
+document.addEventListener('keydown', function(e){ if(e.key==='Escape'){ if($('welcome-modal').classList.contains('open')) closeWelcome(); $('pro-modal').classList.remove('open'); } });
 if(!welcomeDismissed()) $('welcome-modal').classList.add('open');
 </script>
 </body>
