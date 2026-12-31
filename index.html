@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Plugs and Pines — find campsites &amp; the charging near them (prototype)</title>
+<title>Plugs and Pines: the EV camping trip planner</title>
 <meta name="description" content="Plan a drive or browse by place — see every campsite with the EV charging stations near each one. Community-mapped, one-time price, no subscription.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -28,7 +28,8 @@
   header h1{font-size:19px; font-weight:700; letter-spacing:-0.01em;}
   header h1 span{color:var(--accent);}
   .logo{flex-shrink:0; align-self:center; display:block;}
-  header .tag{font-size:12px; color:var(--muted);}
+  .brand{display:flex; flex-direction:column; gap:1px;}
+  .tagline{font-size:13px; color:var(--muted); letter-spacing:.01em;}
   header .proto{margin-left:auto; font-size:11px; color:var(--warn); background:var(--warn-soft);
     border:1px solid #ead9bd; padding:2px 8px; border-radius:99px;}
   main{flex:1; display:flex; min-height:0;}
@@ -195,7 +196,7 @@
   @media (max-width: 760px){
     header{padding:10px 14px; gap:8px;}
     header h1{font-size:17px; white-space:nowrap;}
-    header .tag, header .proto{display:none;}
+    header .proto{display:none;}
     main{flex-direction:column;}
     #panel{width:100%; min-width:0; max-height:46vh; border-right:none; border-bottom:1px solid var(--border);}
   }
@@ -204,8 +205,10 @@
 <body>
 <header>
   <svg class="logo" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f6f54"/><path d="M16 4 22 14h-3l5 7h-4l4.5 6h-17L12 21H8l5-7h-3Z" fill="#fff"/><rect x="14.7" y="27" width="2.6" height="3" fill="#fff"/></svg>
-  <h1>Plugs <span>and</span> Pines</h1>
-  <div class="tag">Find ⛺ campsites &middot; every ⚡ charger nearby</div>
+  <div class="brand">
+    <h1>Plugs <span>and</span> Pines</h1>
+    <div class="tagline">the EV camping trip planner</div>
+  </div>
   <div class="proto">PROTOTYPE v0.9</div>
 </header>
 <main>
