@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Plugs and Pines: the EV camping trip planner</title>
 <meta name="description" content="Plan a drive or browse by place — see every campsite with the EV charging stations near each one. Community-mapped, one-time price, no subscription.">
+<link rel="canonical" href="https://plugsandpines.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Plugs and Pines">
+<meta property="og:title" content="Plugs and Pines: the EV camping trip planner">
+<meta property="og:description" content="Find campsites on your route or around any place — and see every EV charger near each one, with driving distances. $29 once, no subscription.">
+<meta property="og:url" content="https://plugsandpines.com/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Plugs and Pines: the EV camping trip planner">
+<meta name="twitter:description" content="Find campsites on your route or around any place — and see every EV charger near each one, with driving distances. $29 once, no subscription.">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Plugs and Pines","url":"https://plugsandpines.com/","description":"Campsite-first discovery for EV road trips: find campgrounds on a route or around any place, and see the EV charging stations near each one with driving distances.","applicationCategory":"TravelApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"29","priceCurrency":"USD","name":"Plugs and Pines Pro — one-time purchase"},"isAccessibleForFree":true}
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6f54'/%3E%3Cpath d='M16 4 22 14h-3l5 7h-4l4.5 6h-17L12 21H8l5-7h-3Z' fill='%23fff'/%3E%3Crect x='14.7' y='27' width='2.6' height='3' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -204,6 +216,7 @@
 </style>
 </head>
 <body>
+<noscript><p><b>Plugs and Pines</b> — the EV camping trip planner. Enter a start and destination (or a place to browse around) and see every campsite near your route or place, with the EV charging stations near each one and driving distances. Planning and browsing are free; Pro is a one-time $29 purchase for saving trips, GPX export and printing. This tool needs JavaScript enabled.</p></noscript>
 <header>
   <svg class="logo" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f6f54"/><path d="M16 4 22 14h-3l5 7h-4l4.5 6h-17L12 21H8l5-7h-3Z" fill="#fff"/><rect x="14.7" y="27" width="2.6" height="3" fill="#fff"/></svg>
   <div class="brand">
@@ -1471,6 +1484,23 @@ $('pro-remove-btn').onclick = ()=>{ clearPro(); openProModal(); renderTrips(); }
 
 renderTrips();
 setStatus('Enter a start and destination — or load the example trip.');
+
+// ---------- deep links: ?from=Gaithersburg,+MD&to=Deep Creek+Lake,+MD
+// or ?place=Deep+Creek+Lake,+MD&radius=20 — fill the form and run it.
+(function(){
+  var q = new URLSearchParams(location.search);
+  var from = (q.get('from')||'').trim(), to = (q.get('to')||'').trim();
+  var place = (q.get('place')||'').trim(), radius = parseInt(q.get('radius'), 10);
+  if(from && to){
+    $('origin').value = from; $('dest').value = to;
+    planTrip();
+  } else if(place){
+    setMode('browse');
+    $('browse-place').value = place;
+    if(radius >= 5 && radius <= 50){ $('browse-radius').value = radius; $('browse-radius-val').textContent = radius+' mi'; }
+    browsePlace();
+  }
+})();
 
 // ---------- first-visit welcome popup ----------
 function welcomeDismissed(){ try{ return localStorage.getItem('cc_welcome_dismissed')==='1'; }catch(e){ return false; } }
