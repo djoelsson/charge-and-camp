@@ -43,7 +43,10 @@
   .logo{flex-shrink:0; align-self:center; display:block;}
   .brand{display:flex; flex-direction:column; gap:1px;}
   .tagline{font-size:13px; color:var(--muted); letter-spacing:.01em;}
-  header .ver{margin-left:auto; font-size:11px; color:var(--accent); background:var(--accent-soft);
+  header .guides-link{margin-left:auto; font-size:13px; font-weight:700; color:var(--accent);
+    text-decoration:none; white-space:nowrap;}
+  header .guides-link:hover{text-decoration:underline;}
+  header .ver{font-size:11px; color:var(--accent); background:var(--accent-soft);
     border:1px solid #cfe0d8; padding:2px 8px; border-radius:99px;}
   main{flex:1; display:flex; min-height:0;}
   #panel{
@@ -120,15 +123,16 @@
   .gate{padding:10px 14px; font-size:12.5px; color:var(--muted); border-top:1px solid var(--border);}
   .gate a{color:var(--accent); font-weight:600; cursor:pointer; text-decoration:none;}
 
-  .guides-cta{display:flex; align-items:center; gap:10px; background:var(--accent-soft);
-    border:1px solid #cfe0d8; border-radius:var(--radius); padding:12px 14px;
-    text-decoration:none; color:var(--ink);}
-  .guides-cta:hover{border-color:var(--accent); filter:brightness(1.02);}
-  .guides-cta .gc-icon{font-size:20px; line-height:1; flex-shrink:0;}
-  .guides-cta .gc-text{flex:1; min-width:0;}
-  .guides-cta .gc-title{display:block; font-size:14px; font-weight:700; color:var(--accent);}
-  .guides-cta .gc-sub{display:block; font-size:12.5px; color:var(--muted); margin-top:1px;}
-  .guides-cta .gc-arrow{font-size:16px; font-weight:700; color:var(--accent); flex-shrink:0;}
+  .guides-top{background:var(--accent-soft); border:1px solid #cfe0d8; border-radius:var(--radius); padding:12px 14px;}
+  .gt-head{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+  .gt-title{font-size:14px; font-weight:700; color:var(--accent);}
+  .gt-count{font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .gt-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:9px;}
+  .gt-chips a{font-size:12.5px; font-weight:600; color:var(--ink); background:#fff; border:1px solid #cfe0d8;
+    border-radius:99px; padding:4px 9px; text-decoration:none;}
+  .gt-chips a:hover{border-color:var(--accent); color:var(--accent);}
+  .gt-all{display:inline-block; margin-top:10px; font-size:13px; font-weight:700; color:var(--accent); text-decoration:none;}
+  .gt-all:hover{text-decoration:underline;}
   .footnote{font-size:11.5px; color:var(--muted); border-top:1px solid var(--border); padding-top:12px;}
   .footnote p{margin-bottom:6px;}
 
@@ -232,10 +236,18 @@
     <h1>Plugs <span>and</span> Pines</h1>
     <div class="tagline">the EV camping trip planner</div>
   </div>
+  <a class="guides-link" href="/guides">📖 Guides</a>
   <div class="ver">v1.0</div>
 </header>
 <main>
   <div id="panel">
+    <div class="guides-top">
+      <div class="gt-head"><span class="gt-title">📖 Camping guides</span><span class="gt-count">59 guides · 32 states</span></div>
+      <div class="gt-chips" aria-label="Popular guides">
+        <a href="/guides/ev-camping-yosemite">Yosemite</a><a href="/guides/ev-camping-yellowstone">Yellowstone</a><a href="/guides/ev-camping-zion">Zion</a><a href="/guides/ev-camping-acadia">Acadia</a><a href="/guides/ev-camping-shenandoah">Shenandoah</a><a href="/guides/ev-camping-olympic">Olympic</a>
+      </div>
+      <a class="gt-all" href="/guides">Browse all guides by state →</a>
+    </div>
     <div class="mode-tabs">
       <button class="mode-tab active" id="mode-plan">🧭 Plan a trip</button>
       <button class="mode-tab" id="mode-browse">📍 Browse by place</button>
@@ -266,7 +278,6 @@
       <div class="hint">No route needed — find every campsite around a place, with the charging infrastructure near each one.</div>
       <button class="primary" id="browse-btn">Find campsites</button>
     </div>
-    <a class="guides-cta" href="/guides"><span class="gc-icon">⛺</span><span class="gc-text"><span class="gc-title">Browse camping guides by state</span><span class="gc-sub">29 live-scanned guides — national &amp; state parks, with chargers near each campsite</span></span><span class="gc-arrow">→</span></a>
     <div id="status"></div>
     <div id="results"></div>
     <div id="layer-toggle" style="display:none;"><button class="small" id="chargers-toggle" aria-pressed="false" onclick="toggleChargers()">⚡ Chargers on map: off</button></div>
