@@ -16,7 +16,17 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-apostle-islands</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://plugsandpines.com/guides/ev-camping-arches</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-assateague</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -36,7 +46,57 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-cape-cod</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-channel-islands</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-congaree</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-crater-lake</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-craters-of-the-moon</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-cumberland-falls</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-cumberland-island</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://plugsandpines.com/guides/ev-camping-custer-state-park</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-deep-creek-lake</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-denali</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-devils-lake</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -61,7 +121,47 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-great-basin</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-great-sand-dunes</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-great-smoky-mountains</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-gulf-islands</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-haleakala</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-hawaii-volcanoes</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://plugsandpines.com/guides/ev-camping-hocking-hills</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-hot-springs</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-ice-age</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -76,12 +176,42 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-kings-canyon</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-lassen-volcanic</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-lava-beds</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-mammoth-cave</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-mesa-verde</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://plugsandpines.com/guides/ev-camping-mount-rainier</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://plugsandpines.com/guides/ev-camping-olympic</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-padre-island</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -96,6 +226,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-point-reyes</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://plugsandpines.com/guides/ev-camping-redwood</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -106,12 +241,47 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-san-juan-islands</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-sequoia</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-shenandoah</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://plugsandpines.com/guides/ev-camping-sleeping-bear-dunes</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-theodore-roosevelt</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-valley-of-fire</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-voyageurs</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://plugsandpines.com/guides/ev-camping-white-sands</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plugsandpines.com/guides/ev-camping-wind-cave</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -127,26 +297,6 @@
   </url>
   <url>
     <loc>https://plugsandpines.com/guides/ev-camping-zion</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://plugsandpines.com/guides/ev-camping-deep-creek-lake</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://plugsandpines.com/guides/ev-camping-shenandoah</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://plugsandpines.com/guides/ev-camping-great-smoky-mountains</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://plugsandpines.com/guides/ev-camping-assateague</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
